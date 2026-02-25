@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a0e06">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="本レシピ">
+<title>本レシピデータベース</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kaisei+Opti:wght@400;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #1a0e06;
+  --surface:   #2a1a0e;
+  --surface2:  #3a2518;
+  --surface3:  #4a3020;
+  --border:    #5a3a22;
+  --warm:      #e07a30;
+  --warm2:     #c8602a;
+  --gold:      #d4a847;
+  --gold2:     #b8902a;
+  --text:      #f5ede0;
+  --text2:     #b89070;
+  --text3:     #7a5840;
+  --green:     #5a9a6a;
+  --green2:    #3a7a4a;
+  --red:       #c05040;
+  --blue:      #5080c0;
+  --radius:    14px;
+  --radius-sm: 8px;
+  --shadow:    0 4px 24px rgba(0,0,0,0.5);
+  --transition: 0.2s cubic-bezier(0.4,0,0.2,1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overscroll-behavior: none;
+}
+
+/* ========== ナビゲーション ========== */
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 64px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  color: var(--text3);
+  font-size: 0.65rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: color var(--transition);
+  padding-bottom: 4px;
+}
+.nav-btn.active { color: var(--warm); }
+.nav-btn .icon { font-size: 1.4rem; line-height: 1; }
+
+/* ========== ページ共通 ========== */
+.page {
+  display: none;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+.page.active { display: flex; }
+
+.page-header {
+  background: linear-gradient(160deg, #3d1f0a 0%, #2a1a0e 100%);
+  padding: 52px 20px 18px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+}
+.page-title {
+  font-family: 'Kaisei Opti', serif;
+  font-size: 1.5rem;
+  color: var(--gold);
+  letter-spacing: 0.05em;
+}
+.page-sub {
+  font-size: 0.75rem;
+  color: var(--text3);
+  margin-top: 3px;
+  letter-spacing: 0.05em;
+}
+.scroll-area {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px;
+}
+
+/* ========== 汎用コンポーネント ========== */
+.form-group { margin-bottom: 16px; }
+.form-label {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text3);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.form-label .req { color: var(--warm); margin-left: 3px; }
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color var(--transition);
+  -webkit-appearance: none;
+}
+.form-input::placeholder, .form-textarea::placeholder { color: var(--text3); }
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--warm); }
+.form-textarea { resize: vertical; min-height: 75px; line-height: 1.7; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+/* タグ入力 */
+.tag-input-wrap {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px;
+  min-height: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  cursor: text;
+  transition: border-color var(--transition);
+}
+.tag-input-wrap:focus-within { border-color: var(--warm); }
+.tag-bubble {
+  border-radius: 10px;
+  padding: 3px 8px 3px 10px;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.tag-bubble.essential { background: rgba(200,96,42,0.3); border: 1px solid var(--warm2); color: var(--warm); }
+.tag-bubble.optional  { background: var(--surface3); border: 1px solid var(--border); color: var(--text2); }
+.tag-bubble .rm { cursor: pointer; opacity: 0.6; font-size: 0.85rem; line-height: 1; }
+.tag-bare-input {
+  background: none; border: none; color: var(--text);
+  font-family: inherit; font-size: 0.88rem; outline: none;
+  min-width: 80px; flex: 1;
+}
+.tag-bare-input::placeholder { color: var(--text3); }
+
+/* 星評価 */
+.star-rate { display: flex; gap: 5px; }
+.star-btn {
+  font-size: 1.5rem; cursor: pointer;
+  color: var(--border); transition: color var(--transition), transform var(--transition);
+  background: none; border: none; padding: 2px; line-height: 1;
+}
+.star-btn.on { color: var(--gold); }
+.star-btn:active { transform: scale(1.2); }
+
+/* トグル */
+.toggle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 13px;
+}
+.toggle-label { font-size: 0.88rem; color: var(--text2); }
+.toggle { position: relative; width: 44px; height: 26px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0;
+  background: var(--border); border-radius: 13px; cursor: pointer;
+  transition: background var(--transition);
+}
+.toggle-slider::before {
+  content: ''; position: absolute;
+  left: 3px; top: 3px; width: 20px; height: 20px;
+  background: #fff; border-radius: 50%;
+  transition: transform var(--transition);
+}
+.toggle input:checked + .toggle-slider { background: var(--warm2); }
+.toggle input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+/* ボタン */
+.btn-primary {
+  width: 100%; padding: 14px;
+  background: var(--warm2); border: none; border-radius: var(--radius);
+  color: #fff; font-family: 'Kaisei Opti', serif; font-size: 1rem;
+  letter-spacing: 0.08em; cursor: pointer;
+  transition: all var(--transition);
+  box-shadow: 0 2px 12px rgba(200,96,42,0.35);
+}
+.btn-primary:active { transform: scale(0.98); opacity: 0.9; }
+.btn-primary:disabled { background: var(--surface2); color: var(--text3); box-shadow: none; }
+
+.btn-save {
+  width: 100%; padding: 14px;
+  background: var(--green2); border: none; border-radius: var(--radius);
+  color: #fff; font-family: 'Kaisei Opti', serif; font-size: 1rem;
+  letter-spacing: 0.08em; cursor: pointer; margin-top: 8px;
+  transition: all var(--transition);
+  box-shadow: 0 2px 12px rgba(58,122,74,0.4);
+}
+.btn-save:active { transform: scale(0.98); opacity: 0.9; }
+.btn-save:disabled { background: var(--surface2); color: var(--text3); box-shadow: none; }
+
+.btn-del {
+  width: 100%; padding: 11px;
+  background: transparent; border: 1px solid var(--red);
+  border-radius: var(--radius); color: var(--red);
+  font-family: inherit; font-size: 0.88rem; cursor: pointer; margin-top: 8px;
+  transition: all var(--transition);
+}
+.btn-del:active { background: rgba(192,80,64,0.15); }
+
+/* チップ */
+.chip {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 20px;
+  padding: 5px 13px; font-size: 0.82rem; color: var(--text2);
+  cursor: pointer; transition: all var(--transition); user-select: none; white-space: nowrap;
+}
+.chip:active { transform: scale(0.93); }
+.chip.sel { background: var(--warm2); border-color: var(--warm); color: #fff; font-weight: 500; }
+
+.chip-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+.filter-label {
+  font-size: 0.7rem; color: var(--text3); letter-spacing: 0.08em;
+  text-transform: uppercase; margin-bottom: 7px;
+  display: flex; align-items: center; gap: 6px;
+}
+.filter-label::after { content:''; flex:1; height:1px; background:var(--border); }
+.filter-section { margin-bottom: 14px; }
+
+/* セクション見出し */
+.section-header {
+  font-size: 0.72rem; color: var(--text3); letter-spacing: 0.1em;
+  text-transform: uppercase; border-bottom: 1px solid var(--border);
+  padding-bottom: 6px; margin-bottom: 10px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.section-badge {
+  font-size: 0.68rem; background: var(--surface3);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 2px 8px; color: var(--text3); letter-spacing: 0;
+}
+
+/* ========== 検索ページ ========== */
+.search-input {
+  flex: 1; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 13px;
+  color: var(--text); font-family: inherit; font-size: 0.92rem; outline: none;
+  width: 100%;
+}
+.search-input::placeholder { color: var(--text3); }
+.search-input:focus { border-color: var(--warm); }
+
+.result-meta { font-size: 0.78rem; color: var(--text3); margin-bottom: 10px; }
+.result-meta span { color: var(--warm); font-weight: 700; font-size: 0.95rem; }
+
+/* 検索結果カード */
+.recipe-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 13px 14px;
+  margin-bottom: 9px;
+  cursor: pointer;
+  transition: border-color var(--transition), transform var(--transition);
+  position: relative; overflow: hidden;
+}
+.recipe-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; background: var(--warm2); opacity: 0;
+  transition: opacity var(--transition);
+}
+.recipe-card:active { transform: scale(0.99); border-color: var(--warm); }
+.recipe-card:active::before { opacity: 1; }
+.card-head {
+  display: flex; justify-content: space-between;
+  align-items: flex-start; gap: 10px; margin-bottom: 7px;
+}
+.card-name {
+  font-family: 'Kaisei Opti', serif; font-size: 1rem;
+  color: var(--text); line-height: 1.4; flex: 1;
+}
+.match-pill {
+  background: var(--warm2); color: #fff;
+  border-radius: 6px; padding: 2px 9px;
+  font-size: 0.7rem; font-weight: 700; flex-shrink: 0;
+}
+.match-pill.full { background: var(--gold); color: var(--bg); }
+.card-meta { font-size: 0.72rem; color: var(--text3); margin-bottom: 8px; }
+
+/* 食材表示行 */
+.card-ings {
+  display: flex; flex-direction: column; gap: 5px;
+}
+.card-ing-row {
+  display: flex; gap: 5px; flex-wrap: wrap; align-items: center;
+}
+.card-ing-label {
+  font-size: 0.65rem; color: var(--text3); width: 42px; flex-shrink: 0;
+}
+.chip-mini {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 2px 8px; font-size: 0.75rem; color: var(--text2);
+}
+.chip-mini.hit { background: rgba(200,96,42,0.2); border-color: var(--warm2); color: var(--warm); font-weight: 500; }
+.chip-mini.essential-chip { border-color: rgba(200,96,42,0.3); }
+.chip-mini.more { color: var(--text3); font-style: italic; font-size: 0.7rem; }
+
+/* ========== 一覧ページ ========== */
+.list-filter-row {
+  display: flex; gap: 7px; overflow-x: auto;
+  margin-bottom: 12px; padding-bottom: 4px; scrollbar-width: none;
+}
+.list-filter-row::-webkit-scrollbar { display: none; }
+.list-chip {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 16px;
+  padding: 4px 12px; font-size: 0.78rem; color: var(--text2);
+  white-space: nowrap; cursor: pointer; flex-shrink: 0; transition: all var(--transition);
+}
+.list-chip.sel { background: var(--warm2); border-color: var(--warm); color: #fff; }
+.list-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 13px; margin-bottom: 8px;
+  display: flex; justify-content: space-between; align-items: center;
+  cursor: pointer; transition: border-color var(--transition);
+}
+.list-item:active { border-color: var(--warm); }
+.list-item-left { flex: 1; min-width: 0; }
+.list-item-name {
+  font-family: 'Kaisei Opti', serif; font-size: 0.95rem; color: var(--text);
+  margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.list-item-meta { font-size: 0.72rem; color: var(--text3); }
+.list-item-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.rating-star { color: var(--gold); font-size: 0.78rem; }
+.fav-heart { color: var(--red); font-size: 0.95rem; }
+
+/* ========== 追加・編集フォーム ========== */
+/* 食材量入力テーブル */
+.ing-table {
+  width: 100%; border-collapse: collapse; margin-top: 6px;
+}
+.ing-table th {
+  font-size: 0.65rem; color: var(--text3); letter-spacing: 0.06em;
+  font-weight: 400; text-align: left; padding: 0 4px 5px; text-transform: uppercase;
+}
+.ing-table td { padding: 3px 3px; vertical-align: middle; }
+.ing-table .td-name { width: 35%; }
+.ing-table .td-amount { width: 22%; }
+.ing-table .td-unit { width: 22%; }
+.ing-table .td-type { width: 16%; }
+.ing-table .td-del { width: 5%; text-align: right; }
+
+.ing-input-sm {
+  width: 100%; background: var(--surface3); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 8px; color: var(--text);
+  font-family: inherit; font-size: 0.82rem; outline: none;
+  transition: border-color var(--transition);
+}
+.ing-input-sm:focus { border-color: var(--warm); }
+.ing-input-sm::placeholder { color: var(--text3); }
+
+.ing-select-sm {
+  width: 100%; background: var(--surface3); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 4px; color: var(--text);
+  font-family: inherit; font-size: 0.78rem; outline: none; cursor: pointer;
+  -webkit-appearance: none; transition: border-color var(--transition);
+}
+.ing-select-sm:focus { border-color: var(--warm); }
+
+.type-badge-e {
+  background: rgba(200,96,42,0.25); border: 1px solid var(--warm2);
+  color: var(--warm); border-radius: 5px; font-size: 0.68rem; padding: 2px 5px;
+}
+.type-badge-o {
+  background: var(--surface3); border: 1px solid var(--border);
+  color: var(--text3); border-radius: 5px; font-size: 0.68rem; padding: 2px 5px;
+}
+
+.btn-add-row {
+  width: 100%; padding: 9px; background: var(--surface3);
+  border: 1px dashed var(--border); border-radius: var(--radius-sm);
+  color: var(--text3); font-family: inherit; font-size: 0.84rem;
+  cursor: pointer; text-align: center; margin-top: 7px;
+  transition: all var(--transition);
+}
+.btn-add-row:active { border-color: var(--warm); color: var(--warm); }
+
+/* スケール計算ボックス */
+.scale-box {
+  background: var(--surface3); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px 13px; margin-top: 8px;
+}
+.scale-box-title {
+  font-size: 0.7rem; color: var(--text3); letter-spacing: 0.08em;
+  text-transform: uppercase; margin-bottom: 10px;
+}
+.scale-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.scale-label { font-size: 0.82rem; color: var(--text2); white-space: nowrap; }
+.scale-input {
+  width: 70px; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 6px; padding: 7px 9px; color: var(--warm);
+  font-family: inherit; font-size: 0.95rem; font-weight: 700; outline: none;
+  transition: border-color var(--transition); text-align: center;
+}
+.scale-input:focus { border-color: var(--warm); }
+.scale-result {
+  font-size: 0.8rem; color: var(--text2); margin-top: 8px;
+  line-height: 1.9; white-space: pre-wrap;
+}
+.scale-cal {
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);
+  font-size: 0.84rem; color: var(--gold);
+}
+
+/* 手順ステップ */
+.step-item {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 8px;
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.step-num {
+  width: 24px; height: 24px; background: var(--warm2); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.step-input {
+  flex: 1; background: none; border: none; color: var(--text);
+  font-family: inherit; font-size: 0.88rem; outline: none; resize: none;
+  min-height: 48px; line-height: 1.6;
+}
+.step-input::placeholder { color: var(--text3); }
+.step-del-btn {
+  background: none; border: none; color: var(--text3); cursor: pointer;
+  font-size: 1rem; padding: 2px; line-height: 1; flex-shrink: 0;
+  transition: color var(--transition);
+}
+.step-del-btn:active { color: var(--red); }
+
+/* カロリー表示 */
+.cal-display {
+  background: linear-gradient(135deg, rgba(212,168,71,0.1), rgba(200,96,42,0.08));
+  border: 1px solid rgba(212,168,71,0.25);
+  border-radius: var(--radius-sm); padding: 11px 14px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px;
+}
+.cal-num { font-family: 'Kaisei Opti', serif; font-size: 1.3rem; color: var(--gold); }
+.cal-sub { font-size: 0.72rem; color: var(--text3); margin-top: 2px; }
+.cal-salt { font-size: 0.85rem; color: var(--text2); }
+
+/* ========== 詳細モーダル ========== */
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+  z-index: 200; opacity: 0; pointer-events: none;
+  transition: opacity var(--transition);
+  display: flex; align-items: flex-end;
+}
+.modal-bg.open { opacity: 1; pointer-events: all; }
+.modal-sheet {
+  background: var(--surface); width: 100%; max-height: 90vh;
+  border-radius: 20px 20px 0 0; overflow-y: auto;
+  padding: 0 0 calc(20px + env(safe-area-inset-bottom));
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.modal-bg.open .modal-sheet { transform: translateY(0); }
+.modal-handle {
+  width: 40px; height: 4px; background: var(--border);
+  border-radius: 2px; margin: 12px auto 0;
+}
+.modal-hero {
+  padding: 14px 20px 12px; border-bottom: 1px solid var(--border);
+}
+.modal-name {
+  font-family: 'Kaisei Opti', serif; font-size: 1.3rem; color: var(--gold); margin-bottom: 4px;
+}
+.modal-book { font-size: 0.78rem; color: var(--text3); margin-bottom: 10px; }
+.modal-badges { display: flex; gap: 5px; flex-wrap: wrap; }
+.badge {
+  border-radius: 6px; padding: 3px 9px;
+  font-size: 0.72rem; font-weight: 500;
+}
+.badge-genre { background: rgba(212,168,71,0.15); color: var(--gold); border: 1px solid rgba(212,168,71,0.25); }
+.badge-dish  { background: rgba(200,96,42,0.15); color: var(--warm); border: 1px solid rgba(200,96,42,0.25); }
+.badge-time  { background: rgba(90,154,106,0.15); color: var(--green); border: 1px solid rgba(90,154,106,0.25); }
+.badge-diff  { background: rgba(90,120,200,0.15); color: #7090e0; border: 1px solid rgba(90,120,200,0.25); }
+.badge-fav   { background: rgba(192,80,64,0.15); color: var(--red); border: 1px solid rgba(192,80,64,0.25); }
+.modal-body { padding: 13px 20px; }
+.detail-section { margin-bottom: 15px; }
+.detail-title {
+  font-size: 0.68rem; color: var(--text3); letter-spacing: 0.1em;
+  text-transform: uppercase; border-bottom: 1px solid var(--border);
+  padding-bottom: 5px; margin-bottom: 8px;
+}
+
+/* 詳細食材テーブル */
+.detail-ing-table { width: 100%; }
+.detail-ing-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 0; border-bottom: 1px solid rgba(90,58,34,0.3);
+}
+.detail-ing-row:last-child { border-bottom: none; }
+.detail-ing-name { flex: 1; font-size: 0.88rem; color: var(--text2); }
+.detail-ing-name.hit { color: var(--warm); font-weight: 500; }
+.detail-ing-name.essential { font-weight: 500; }
+.detail-ing-amount { font-size: 0.85rem; color: var(--text); font-weight: 500; min-width: 60px; text-align: right; }
+.detail-ing-type { font-size: 0.65rem; color: var(--text3); min-width: 30px; text-align: right; }
+
+/* 手順表示 */
+.step-display {
+  display: flex; gap: 10px; margin-bottom: 10px;
+}
+.step-display-num {
+  width: 26px; height: 26px; background: var(--warm2); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.step-display-text { font-size: 0.88rem; color: var(--text2); line-height: 1.7; flex: 1; }
+
+/* スケール計算（詳細モーダル内） */
+.modal-scale {
+  background: var(--surface2); border-radius: var(--radius-sm); padding: 12px;
+}
+.modal-scale-title {
+  font-size: 0.68rem; color: var(--text3); letter-spacing: 0.08em;
+  text-transform: uppercase; margin-bottom: 10px;
+}
+.modal-scale-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.modal-scale-sel {
+  flex: 1; background: var(--surface3); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 10px; color: var(--text);
+  font-family: inherit; font-size: 0.88rem; outline: none; cursor: pointer;
+  -webkit-appearance: none; transition: border-color var(--transition);
+}
+.modal-scale-sel:focus { border-color: var(--warm); }
+.modal-scale-input {
+  width: 80px; background: var(--surface3); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 10px; color: var(--warm);
+  font-family: inherit; font-size: 0.95rem; font-weight: 700; outline: none;
+  text-align: center; transition: border-color var(--transition);
+}
+.modal-scale-input:focus { border-color: var(--warm); }
+.modal-scale-result { font-size: 0.82rem; color: var(--text2); line-height: 2; }
+.modal-scale-cal { font-size: 0.85rem; color: var(--gold); margin-top: 6px; }
+
+.modal-actions {
+  display: flex; gap: 10px; padding: 0 20px; margin-top: 4px;
+}
+.modal-btn {
+  flex: 1; padding: 12px; border-radius: var(--radius-sm);
+  font-family: inherit; font-size: 0.87rem; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface2);
+  color: var(--text2); transition: all var(--transition);
+}
+.modal-btn:active { border-color: var(--warm); color: var(--warm); }
+.modal-btn.edit { border-color: var(--warm2); color: var(--warm); }
+
+/* ========== 設定ページ ========== */
+.setting-section { margin-bottom: 20px; }
+.setting-title {
+  font-size: 0.72rem; color: var(--text3); letter-spacing: 0.1em;
+  text-transform: uppercase; margin-bottom: 8px;
+}
+.setting-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 6px;
+  display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem;
+}
+.setting-item-label { color: var(--text2); }
+.setting-item-value { color: var(--text3); font-size: 0.8rem; }
+.btn-setting {
+  width: 100%; padding: 12px;
+  background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text2); font-family: inherit; font-size: 0.88rem;
+  cursor: pointer; margin-bottom: 6px; text-align: left; transition: border-color var(--transition);
+}
+.btn-setting:active { border-color: var(--warm); }
+.firebase-config {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 11px;
+  font-family: monospace; font-size: 0.75rem; color: var(--text3);
+  line-height: 1.6; word-break: break-all;
+}
+
+/* ========== Firebase設定モーダル ========== */
+.config-modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+  z-index: 300; display: flex; align-items: center; justify-content: center;
+  padding: 20px; opacity: 0; pointer-events: none; transition: opacity var(--transition);
+}
+.config-modal.open { opacity: 1; pointer-events: all; }
+.config-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 22px; width: 100%;
+  max-width: 480px; max-height: 90vh; overflow-y: auto;
+}
+.config-title {
+  font-family: 'Kaisei Opti', serif; font-size: 1.1rem; color: var(--gold); margin-bottom: 6px;
+}
+.config-desc {
+  font-size: 0.78rem; color: var(--text3); line-height: 1.7; margin-bottom: 16px;
+}
+
+/* トースト */
+.toast {
+  position: fixed;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 9px 17px;
+  font-size: 0.86rem; color: var(--text); z-index: 400;
+  opacity: 0; transition: all 0.3s; white-space: nowrap; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ローディング */
+.spinner {
+  width: 34px; height: 34px;
+  border: 3px solid var(--border); border-top-color: var(--warm);
+  border-radius: 50%; animation: spin 0.8s linear infinite;
+  margin: 40px auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.empty-state { text-align: center; padding: 44px 20px; color: var(--text3); }
+.empty-state .ei { font-size: 2.6rem; margin-bottom: 10px; }
+.empty-state p { font-size: 0.88rem; line-height: 1.8; }
+
+/* 区切り */
+.divider {
+  border: none; border-top: 1px solid var(--border); margin: 16px 0;
+}
+
+/* ========== 食材マスターページ ========== */
+.master-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 13px; margin-bottom: 8px;
+  cursor: pointer; transition: border-color var(--transition);
+  display: flex; align-items: flex-start; gap: 10px;
+}
+.master-item:active { border-color: var(--warm); }
+.master-item-body { flex: 1; min-width: 0; }
+.master-item-name {
+  font-family: 'Kaisei Opti', serif; font-size: 0.95rem;
+  color: var(--text); margin-bottom: 3px;
+}
+.master-item-meta { font-size: 0.72rem; color: var(--text3); line-height: 1.7; }
+.master-item-cal { font-size: 0.8rem; color: var(--gold); font-weight: 500; flex-shrink: 0; text-align: right; }
+
+.master-modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+  z-index: 250; display: flex; align-items: flex-end;
+  opacity: 0; pointer-events: none; transition: opacity var(--transition);
+}
+.master-modal.open { opacity: 1; pointer-events: all; }
+.master-sheet {
+  background: var(--surface); width: 100%; max-height: 92vh;
+  border-radius: 20px 20px 0 0; overflow-y: auto;
+  padding: 0 0 calc(20px + env(safe-area-inset-bottom));
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.master-modal.open .master-sheet { transform: translateY(0); }
+.master-sheet-body { padding: 14px 20px; }
+
+.unregistered-banner {
+  background: rgba(200,96,42,0.12); border: 1px solid rgba(200,96,42,0.3);
+  border-radius: var(--radius-sm); padding: 10px 13px;
+  font-size: 0.82rem; color: var(--warm); margin-bottom: 8px;
+  display: flex; align-items: center; gap: 8px;
+  cursor: pointer; transition: background var(--transition);
+}
+.unregistered-banner:active { background: rgba(200,96,42,0.2); }
+
+.search-preview {
+  background: var(--surface3); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 11px 13px;
+  margin: 10px 0; font-size: 0.82rem; color: var(--text2); line-height: 1.8;
+}
+.search-preview.loading { color: var(--text3); font-style: italic; }
+.preview-row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid rgba(90,58,34,0.3); }
+.preview-row:last-child { border-bottom: none; }
+.preview-key { color: var(--text3); }
+.preview-val { color: var(--text); font-weight: 500; }
+
+.autocomplete-wrap { position: relative; }
+.autocomplete-list {
+  position: absolute; top: 100%; left: 0; right: 0;
+  background: var(--surface2); border: 1px solid var(--warm2);
+  border-top: none; border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  z-index: 50; max-height: 200px; overflow-y: auto;
+}
+.autocomplete-item {
+  padding: 10px 13px; font-size: 0.88rem; color: var(--text2);
+  cursor: pointer; border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+  transition: background var(--transition);
+}
+.autocomplete-item:last-child { border-bottom: none; }
+.autocomplete-item:active { background: var(--surface3); }
+.autocomplete-item-sub { font-size: 0.7rem; color: var(--text3); }
+
+/* ========== 食材カテゴリタブ ========== */
+.ing-cat-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.ing-cat-tabs::-webkit-scrollbar { display: none; }
+
+.ing-cat-tab {
+  flex-shrink: 0;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 5px 13px;
+  font-size: 0.8rem;
+  color: var(--text2);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition);
+  user-select: none;
+}
+.ing-cat-tab.active {
+  background: var(--surface3);
+  border-color: var(--warm2);
+  color: var(--warm);
+  font-weight: 500;
+}
+.ing-cat-tab:active { transform: scale(0.93); }
+
+/* カテゴリ管理リスト（設定ページ） */
+.cat-manage-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cat-manage-name { flex: 1; font-size: 0.9rem; color: var(--text2); }
+.cat-manage-count { font-size: 0.72rem; color: var(--text3); }
+.cat-move-btn {
+  background: none; border: none; color: var(--text3);
+  cursor: pointer; font-size: 1rem; padding: 2px 4px;
+  transition: color var(--transition);
+}
+.cat-move-btn:active { color: var(--warm); }
+.cat-del-btn {
+  background: none; border: none; color: var(--text3);
+  cursor: pointer; font-size: 0.85rem; padding: 2px 6px;
+  border: 1px solid var(--border); border-radius: 4px;
+  transition: all var(--transition);
+}
+.cat-del-btn:active { color: var(--red); border-color: var(--red); }
+</style>
+</head>
+<body>
+
+<!-- ========== PAGE: 検索 ========== -->
+<div class="page active" id="page-search">
+  <div class="page-header">
+    <div class="page-title">🍳 本レシピ検索</div>
+    <div class="page-sub" id="db-count">読み込み中…</div>
+  </div>
+  <div class="scroll-area">
+
+    <!-- 食材フィルター（カテゴリタブ） -->
+    <div class="filter-section">
+      <div class="filter-label">食材を選ぶ</div>
+      <!-- カテゴリタブ -->
+      <div class="ing-cat-tabs" id="ing-cat-tabs"></div>
+      <!-- 食材チップ -->
+      <div class="chip-wrap" id="ing-chips" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- 調味料フィルター（独立） -->
+    <div class="filter-section" id="sea-filter-section">
+      <div class="filter-label">調味料を選ぶ</div>
+      <div class="chip-wrap" id="sea-chips"></div>
+    </div>
+
+    <!-- ジャンル -->
+    <div class="filter-section">
+      <div class="filter-label">ジャンル</div>
+      <div class="chip-wrap" id="genre-chips"></div>
+    </div>
+
+    <!-- 料理種別 -->
+    <div class="filter-section">
+      <div class="filter-label">料理種別</div>
+      <div class="chip-wrap" id="dish-chips"></div>
+    </div>
+
+    <!-- 難易度・時間・その他 -->
+    <div class="filter-section">
+      <div class="filter-label">難易度・時間・絞り込み</div>
+      <div class="chip-wrap">
+        <div class="chip" data-type="diff" data-val="初級" onclick="toggleFilter(this)">初級</div>
+        <div class="chip" data-type="diff" data-val="中級" onclick="toggleFilter(this)">中級</div>
+        <div class="chip" data-type="diff" data-val="上級" onclick="toggleFilter(this)">上級</div>
+        <div class="chip" data-type="time" data-val="15" onclick="toggleFilter(this)">15分以内</div>
+        <div class="chip" data-type="time" data-val="30" onclick="toggleFilter(this)">30分以内</div>
+        <div class="chip" data-type="fav" data-val="true" onclick="toggleFilter(this)">⭐ お気に入り</div>
+        <div class="chip" data-type="tried" data-val="true" onclick="toggleFilter(this)">✓ 作ったことある</div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="doSearch()">この条件で検索する</button>
+    <div id="search-results" style="margin-top:14px;"></div>
+  </div>
+</div>
+
+<!-- ========== PAGE: 一覧 ========== -->
+<div class="page" id="page-list">
+  <div class="page-header">
+    <div class="page-title">📚 レシピ一覧</div>
+    <div class="page-sub" id="list-count">…</div>
+  </div>
+  <div class="scroll-area">
+    <input class="search-input" id="list-search-input" placeholder="料理名・食材で検索…" oninput="renderList()" style="margin-bottom:10px;">
+    <div class="list-filter-row" id="list-genre-row">
+      <div class="list-chip sel" data-genre="all" onclick="selectListGenre(this)">すべて</div>
+    </div>
+    <div id="list-items"></div>
+  </div>
+</div>
+
+<!-- ========== PAGE: 追加・編集 ========== -->
+<div class="page" id="page-add">
+  <div class="page-header">
+    <div class="page-title" id="add-page-title">➕ レシピを追加</div>
+    <div class="page-sub">食材量・手順・カロリーを記録</div>
+  </div>
+  <div class="scroll-area">
+    <input type="hidden" id="edit-id">
+
+    <!-- 基本情報 -->
+    <div class="section-header">基本情報</div>
+
+    <div class="form-group">
+      <label class="form-label">料理名<span class="req">*</span></label>
+      <input class="form-input" id="f-name" placeholder="例: 肉じゃが">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">本のタイトル</label>
+        <input class="form-input" id="f-book" placeholder="例: きょうの料理">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ページ番号</label>
+        <input class="form-input" id="f-page" type="number" placeholder="42">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">ジャンル</label>
+        <select class="form-select" id="f-genre">
+          <option value="">選択…</option>
+          <option>和食</option><option>洋食</option><option>中華</option>
+          <option>韓国</option><option>エスニック</option><option>イタリアン</option><option>その他</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">料理種別</label>
+        <select class="form-select" id="f-dish">
+          <option value="">選択…</option>
+          <option>煮物</option><option>炒め物</option><option>揚げ物</option>
+          <option>蒸し物</option><option>焼き物</option><option>サラダ</option>
+          <option>スープ</option><option>汁物</option><option>デザート</option><option>その他</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row3">
+      <div class="form-group">
+        <label class="form-label">調理時間(分)</label>
+        <input class="form-input" id="f-time" type="number" placeholder="30">
+      </div>
+      <div class="form-group">
+        <label class="form-label">提供人数</label>
+        <input class="form-input" id="f-servings" type="number" placeholder="4">
+      </div>
+      <div class="form-group">
+        <label class="form-label">難易度</label>
+        <select class="form-select" id="f-diff">
+          <option value="">─</option>
+          <option>初級</option><option>中級</option><option>上級</option>
+        </select>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 食材（量付き） -->
+    <div class="section-header">
+      食材・調味料
+      <span class="section-badge">必須 = 検索表示に使用</span>
+    </div>
+
+    <div style="font-size:0.78rem;color:var(--text3);margin-bottom:10px;line-height:1.7;">
+      種別を「必須」にすると検索カードに最大3件表示されます。<br>
+      量を入力するとカロリー自動計算・スケーリングが使えます。
+    </div>
+
+    <!-- 食材テーブル -->
+    <table class="ing-table" id="ing-table">
+      <thead>
+        <tr>
+          <th class="td-name">食材名</th>
+          <th class="td-amount">量</th>
+          <th class="td-unit">単位</th>
+          <th class="td-type">種別</th>
+          <th class="td-del"></th>
+        </tr>
+      </thead>
+      <tbody id="ing-tbody"></tbody>
+    </table>
+    <button class="btn-add-row" onclick="addIngRow('ing')">＋ 食材を追加</button>
+
+    <div style="height:14px;"></div>
+
+    <!-- 調味料テーブル -->
+    <div style="font-size:0.72rem;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;">調味料</div>
+    <table class="ing-table" id="sea-table">
+      <thead>
+        <tr>
+          <th class="td-name">調味料名</th>
+          <th class="td-amount">量</th>
+          <th class="td-unit">単位</th>
+          <th class="td-type">種別</th>
+          <th class="td-del"></th>
+        </tr>
+      </thead>
+      <tbody id="sea-tbody"></tbody>
+    </table>
+    <button class="btn-add-row" onclick="addIngRow('sea')">＋ 調味料を追加</button>
+
+    <!-- 未登録食材の通知（フォーム内） -->
+    <div id="form-unregistered" style="margin-top:10px;"></div>
+
+    <!-- カロリー自動計算表示 -->
+    <div id="cal-auto-display" style="margin-top:14px;display:none;">
+      <div class="cal-display">
+        <div>
+          <div class="cal-num" id="cal-auto-num">─ kcal</div>
+          <div class="cal-sub" id="cal-auto-sub">自動計算（概算）/ 1人分</div>
+        </div>
+        <div class="cal-salt" id="cal-auto-salt"></div>
+      </div>
+    </div>
+
+    <!-- スケール入力 -->
+    <div class="scale-box" id="scale-box" style="margin-top:12px;display:none;">
+      <div class="scale-box-title">📐 量の調整（スケーリング）</div>
+      <div style="font-size:0.78rem;color:var(--text3);margin-bottom:10px;">
+        基準となる食材を選んで実際の量を入力すると他の材料が自動計算されます
+      </div>
+      <div class="scale-row">
+        <select class="form-select" id="scale-base-sel" onchange="calcScale()" style="flex:1;">
+          <option value="">基準食材を選択</option>
+        </select>
+        <input class="scale-input" id="scale-actual" type="number" placeholder="量" oninput="calcScale()">
+      </div>
+      <div class="scale-result" id="scale-result"></div>
+      <div class="scale-cal" id="scale-cal-result"></div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- 手順 -->
+    <div class="section-header">調理手順</div>
+    <div id="steps-container"></div>
+    <button class="btn-add-row" onclick="addStep()">＋ 手順を追加</button>
+
+    <hr class="divider">
+
+    <!-- タグ・メモ -->
+    <div class="section-header">その他情報</div>
+
+    <div class="form-group">
+      <label class="form-label">タグ（Enterで追加）</label>
+      <div class="tag-input-wrap" id="tag-wrap" onclick="document.getElementById('tag-input').focus()">
+        <input class="tag-bare-input" id="tag-input" placeholder="例: 作り置き" onkeydown="handleTagKey(event)">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">URL / 参考リンク</label>
+      <input class="form-input" id="f-url" type="url" placeholder="https://…">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">自分の評価</label>
+      <div class="star-rate" id="star-rate">
+        <button class="star-btn" data-v="1" onclick="setRating(1)">★</button>
+        <button class="star-btn" data-v="2" onclick="setRating(2)">★</button>
+        <button class="star-btn" data-v="3" onclick="setRating(3)">★</button>
+        <button class="star-btn" data-v="4" onclick="setRating(4)">★</button>
+        <button class="star-btn" data-v="5" onclick="setRating(5)">★</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div class="toggle-row" style="margin-bottom:7px;">
+        <span class="toggle-label">作ったことがある</span>
+        <label class="toggle"><input type="checkbox" id="f-tried"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">お気に入り</span>
+        <label class="toggle"><input type="checkbox" id="f-fav"><span class="toggle-slider"></span></label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">コツ・代用メモ</label>
+      <textarea class="form-textarea" id="f-notes" placeholder="例: 豚肉でも代用可。二度揚げでカリッと仕上がる。"></textarea>
+    </div>
+
+    <button class="btn-save" id="save-btn" onclick="saveRecipe()">💾 保存する</button>
+    <button class="btn-del" id="del-btn" style="display:none" onclick="deleteRecipe()">🗑 このレシピを削除</button>
+    <div style="height:10px;"></div>
+  </div>
+</div>
+
+<!-- ========== PAGE: 設定 ========== -->
+<div class="page" id="page-settings">
+  <div class="page-header">
+    <div class="page-title">⚙️ 設定</div>
+    <div class="page-sub">Firebase接続・データ管理</div>
+  </div>
+  <div class="scroll-area">
+    <div class="setting-section">
+      <div class="setting-title">Firebase接続</div>
+      <div class="setting-item">
+        <span class="setting-item-label">接続状態</span>
+        <span class="setting-item-value" id="conn-status">確認中…</span>
+      </div>
+      <div class="setting-item">
+        <span class="setting-item-label">レシピ総数</span>
+        <span class="setting-item-value" id="total-count">─</span>
+      </div>
+      <button class="btn-setting" onclick="openConfigModal()">🔧 Firebase設定を変更</button>
+    </div>
+    <div class="setting-section">
+      <div class="setting-title">データ管理</div>
+      <button class="btn-setting" onclick="exportCSV()">📤 CSVとしてエクスポート</button>
+      <button class="btn-setting" onclick="document.getElementById('import-input').click()">📥 CSVをインポート</button>
+      <input type="file" id="import-input" accept=".csv" style="display:none" onchange="importCSV(event)">
+    </div>
+    <div class="setting-section">
+      <div class="setting-title">現在のFirebase設定</div>
+      <div class="firebase-config" id="current-config">未設定</div>
+    </div>
+    <div class="setting-section">
+      <div class="setting-title">Google スプレッドシート連携</div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:0.8rem;color:var(--text3);line-height:1.8;">
+        スプレッドシートとの同期は<strong style="color:var(--text2);">Google Apps Script (GAS)</strong>で自動化できます。<br>
+        同期方向：スプレッドシート → Firestore（GASが自動実行）
+      </div>
+    </div>
+
+    <!-- 食材マスター管理 -->
+    <div class="setting-section">
+      <div class="setting-title">🥬 食材マスター管理</div>
+      <div class="setting-item">
+        <span class="setting-item-label">登録済み食材数</span>
+        <span class="setting-item-value" id="master-count">─</span>
+      </div>
+      <button class="btn-setting" onclick="openMasterModal(null)">＋ 新しい食材を登録</button>
+      <input class="search-input" id="master-search-input" placeholder="食材名で検索…"
+        oninput="renderMasterList()" style="margin:8px 0 10px;">
+      <div id="master-items"></div>
+    </div>
+
+    <!-- 食材カテゴリ管理 -->
+    <div class="setting-section">
+      <div class="setting-title">🗂 食材カテゴリ管理</div>
+      <div style="font-size:0.78rem;color:var(--text3);margin-bottom:10px;line-height:1.7;">
+        検索ページの食材タブに使われるカテゴリです。<br>
+        追加・削除・並び替えができます。
+      </div>
+      <div id="cat-list"></div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <input class="form-input" id="new-cat-input" placeholder="新しいカテゴリ名（例: 根菜類）" style="flex:1;">
+        <button class="btn-primary" onclick="addIngCategory()" style="width:auto;padding:10px 16px;white-space:nowrap;">追加</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== ボトムナビ ========== -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-search" onclick="showPage('search')">
+    <span class="icon">🔍</span>検索
+  </button>
+  <button class="nav-btn" id="nav-list" onclick="showPage('list')">
+    <span class="icon">📚</span>一覧
+  </button>
+  <button class="nav-btn" id="nav-add" onclick="showPage('add'); initAddForm()">
+    <span class="icon">➕</span>追加
+  </button>
+  <button class="nav-btn" id="nav-settings" onclick="showPage('settings')">
+    <span class="icon">⚙️</span>設定
+  </button>
+</nav>
+
+<!-- ========== 詳細モーダル ========== -->
+<div class="modal-bg" id="detail-modal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-hero">
+      <div class="modal-name" id="m-name"></div>
+      <div class="modal-book" id="m-book"></div>
+      <div class="modal-badges" id="m-badges"></div>
+    </div>
+    <div class="modal-body">
+
+      <!-- 食材（スケーリング付き） -->
+      <div class="detail-section" id="m-ing-section">
+        <div class="detail-title">食材</div>
+        <div id="m-ings"></div>
+      </div>
+      <div class="detail-section" id="m-sea-section" style="display:none">
+        <div class="detail-title">調味料</div>
+        <div id="m-seas"></div>
+      </div>
+
+      <!-- スケール計算（モーダル内） -->
+      <div class="detail-section" id="m-scale-section" style="display:none">
+        <div class="modal-scale">
+          <div class="modal-scale-title">📐 量の調整</div>
+          <div class="modal-scale-row">
+            <select class="modal-scale-sel" id="m-scale-sel" onchange="calcModalScale()">
+              <option value="">基準食材を選択</option>
+            </select>
+            <input class="modal-scale-input" id="m-scale-val" type="number" placeholder="量" oninput="calcModalScale()">
+          </div>
+          <div class="modal-scale-result" id="m-scale-result"></div>
+          <div class="modal-scale-cal" id="m-scale-cal"></div>
+        </div>
+      </div>
+
+      <!-- 手順 -->
+      <div class="detail-section" id="m-steps-section" style="display:none">
+        <div class="detail-title">調理手順</div>
+        <div id="m-steps"></div>
+      </div>
+
+      <!-- 栄養 -->
+      <div class="detail-section" id="m-nutrition-section" style="display:none">
+        <div class="detail-title">栄養（1人分目安）</div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap">
+          <span id="m-cal" style="font-size:0.88rem;color:var(--gold)"></span>
+          <span id="m-salt" style="font-size:0.88rem;color:var(--text2)"></span>
+        </div>
+      </div>
+
+      <!-- メモ -->
+      <div class="detail-section" id="m-notes-section" style="display:none">
+        <div class="detail-title">コツ・メモ</div>
+        <div style="font-size:0.87rem;color:var(--text2);line-height:1.8;white-space:pre-wrap;" id="m-notes"></div>
+      </div>
+
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn" onclick="closeModalDirect()">閉じる</button>
+      <button class="modal-btn edit" onclick="editFromModal()">編集</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 食材マスター登録モーダル ========== -->
+<div class="master-modal" id="master-modal" onclick="closeMasterModal(event)">
+  <div class="master-sheet">
+    <div class="modal-handle"></div>
+    <div class="master-sheet-body">
+      <div style="font-family:'Kaisei Opti',serif;font-size:1.1rem;color:var(--gold);margin-bottom:4px;" id="master-modal-title">🥬 食材を登録</div>
+      <div style="font-size:0.75rem;color:var(--text3);margin-bottom:14px;">登録するとカロリー自動計算・入力補完に使われます</div>
+
+      <input type="hidden" id="master-edit-id">
+
+      <div class="form-group">
+        <label class="form-label">食材名<span class="req">*</span></label>
+        <input class="form-input" id="m-ing-name" placeholder="例: にんじん">
+      </div>
+
+      <!-- Web検索ボタン -->
+      <button class="btn-primary" id="master-search-btn" onclick="searchIngredientInfo()" style="margin-bottom:10px;padding:11px;">
+        🔍 Web検索で情報を自動取得
+      </button>
+
+      <!-- 検索結果プレビュー -->
+      <div id="master-search-preview" style="display:none;"></div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">カロリー（kcal/100g）</label>
+          <input class="form-input" id="m-kcal" type="number" placeholder="例: 39">
+        </div>
+        <div class="form-group">
+          <label class="form-label">塩分（g/100g）</label>
+          <input class="form-input" id="m-salt" type="number" step="0.01" placeholder="例: 0.07">
+        </div>
+      </div>
+
+      <!-- 標準量（単位ごと） -->
+      <div class="form-group">
+        <div class="section-header" style="margin-bottom:10px;">標準量（単位ごとのg換算）</div>
+        <div style="font-size:0.76rem;color:var(--text3);margin-bottom:10px;">
+          「1本＝150g」「1個＝60g」のように登録しておくと、<br>
+          「1/3本」や「2個」などの表記を自動でg換算できます。
+        </div>
+        <div id="unit-weights-container"></div>
+        <button class="btn-add-row" onclick="addUnitWeightRow()" style="margin-top:6px;">＋ 単位・重さを追加</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">カテゴリ</label>
+        <select class="form-select" id="m-category">
+          <option value="">選択…</option>
+          <option>野菜</option><option>肉類</option><option>魚介</option>
+          <option>卵・乳製品</option><option>豆腐・大豆</option><option>穀類</option>
+          <option>調味料</option><option>油脂</option><option>その他</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">メモ</label>
+        <input class="form-input" id="m-note" placeholder="例: 皮付きのまま計量">
+      </div>
+
+      <button class="btn-save" onclick="saveMasterItem()">💾 登録する</button>
+      <button class="btn-del" id="master-del-btn" style="display:none" onclick="deleteMasterItem()">🗑 削除</button>
+      <button class="btn-del" onclick="closeMasterModalDirect()" style="margin-top:6px;border-color:var(--text3);color:var(--text3);">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== Firebase設定モーダル ========== -->
+<div class="config-modal" id="config-modal">
+  <div class="config-box">
+    <div class="config-title">🔥 Firebase設定</div>
+    <div class="config-desc">
+      Firebaseコンソール → プロジェクト設定 → マイアプリ から各値をコピーしてください。設定はブラウザに保存されます。
+    </div>
+    <div class="form-group">
+      <label class="form-label">API Key</label>
+      <input class="form-input" id="cfg-apiKey" placeholder="AIzaSy...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Auth Domain</label>
+      <input class="form-input" id="cfg-authDomain" placeholder="your-app.firebaseapp.com">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Project ID</label>
+      <input class="form-input" id="cfg-projectId" placeholder="your-project-id">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Storage Bucket</label>
+      <input class="form-input" id="cfg-storageBucket" placeholder="your-app.appspot.com">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Messaging Sender ID</label>
+      <input class="form-input" id="cfg-messagingSenderId" placeholder="123456789">
+    </div>
+    <div class="form-group">
+      <label class="form-label">App ID</label>
+      <input class="form-input" id="cfg-appId" placeholder="1:123:web:abc...">
+    </div>
+    <button class="btn-save" onclick="saveFirebaseConfig()">接続する</button>
+    <button class="btn-del" style="margin-top:8px" onclick="closeConfigModal()">キャンセル</button>
+  </div>
+</div>
+
+<!-- トースト -->
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDK + App Logic -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {
+  getFirestore, collection, getDocs, addDoc, updateDoc,
+  deleteDoc, doc, onSnapshot, query, orderBy
+} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+// ============================================================
+// Claude API カロリー推定（マスターDB優先・API補完）
+// ============================================================
+
+const _calCache = new Map();
+
+function _ingListKey(ingredients) {
+  return JSON.stringify(
+    (ingredients || [])
+      .filter(i => i.name && parseAmount(i.amount) > 0)
+      .map(i => ({ n: i.name, a: i.amount, u: i.unit || 'g' }))
+  );
+}
+
+/** 食材名からマスターDBを検索（部分一致） */
+function findMaster(name) {
+  if (!name) return null;
+  const n = name.toLowerCase();
+  return ingredientsMaster.find(m =>
+    m.name === name ||
+    m.name.toLowerCase() === n ||
+    n.includes(m.name.toLowerCase()) ||
+    m.name.toLowerCase().includes(n)
+  ) || null;
+}
+
+/** 量文字列（"1/3", "0.5", "2" など）を数値に変換 */
+function parseAmount(amountStr) {
+  if (!amountStr) return 0;
+  const s = String(amountStr).trim();
+  // 分数対応（"1/3", "2/3" など）
+  const fracMatch2 = s.match(/^(\d+)\/(\d+)$/);
+  if (fracMatch2) return parseInt(fracMatch2[1]) / parseInt(fracMatch2[2]);
+  return parseFloat(s) || 0;
+}
+
+/** 単位とマスターDBからg数を解決 */
+function resolveToGrams(ing, master) {
+  const amount = parseAmount(ing.amount);
+  if (!amount) return 0;
+  const unit = (ing.unit || 'g').trim();
+
+  if (['g','ml'].includes(unit)) return amount;
+  if (unit === 'kg') return amount * 1000;
+  if (unit === 'l') return amount * 1000;
+
+  // マスターの unit_weights を参照
+  if (master && master.unit_weights && master.unit_weights.length) {
+    const uw = master.unit_weights.find(r =>
+      r.unit === unit || unit.includes(r.unit) || r.unit.includes(unit)
+    );
+    if (uw && uw.grams) return amount * parseFloat(uw.grams);
+  }
+
+  // フォールバック
+  const FALLBACK = { '大さじ':15, '小さじ':5, 'カップ':200, '個':50, '枚':100, '本':80, '袋':100, 'パック':200 };
+  return amount * (FALLBACK[unit] || 1);
+}
+
+/** マスター優先・API補完のハイブリッドカロリー計算 */
+async function calcCalFromIngredients(ingredients, servings) {
+  const filtered = (ingredients || []).filter(i => i.name && parseAmount(i.amount) > 0);
+  if (!filtered.length) return null;
+
+  const srv = servings || 1;
+  const cacheKey = _ingListKey(filtered) + ':' + srv;
+  if (_calCache.has(cacheKey)) return _calCache.get(cacheKey);
+
+  let totalKcal = 0, totalSalt = 0;
+  const unknowns = [];
+
+  for (const ing of filtered) {
+    const master = findMaster(ing.name);
+    if (master && master.kcal_per_100g != null) {
+      const grams = resolveToGrams(ing, master);
+      totalKcal += (master.kcal_per_100g / 100) * grams;
+      totalSalt += ((master.salt_per_100g || 0) / 100) * grams;
+    } else {
+      unknowns.push(ing);
+    }
+  }
+
+  // 未知食材のみAPI補完
+  if (unknowns.length > 0) {
+    const ingText = unknowns.map(i => `・${i.name} ${i.amount}${i.unit || 'g'}`).join('\n');
+    const prompt = `以下の食材リストについて、日本食品標準成分表をもとに合計カロリー（kcal）と塩分量（g）を推定してください。\n\n【食材リスト】\n${ingText}\n\n必ず以下のJSONのみを返してください（説明・コメント不要）：\n{"total_kcal": 数値, "salt_g_total": 数値}`;
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 100,
+          messages: [{ role: 'user', content: prompt }],
+        }),
+      });
+      const data = await res.json();
+      const text = (data.content || []).map(c => c.text || '').join('').trim();
+      const parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
+      totalKcal += parsed.total_kcal || 0;
+      totalSalt += parsed.salt_g_total || 0;
+    } catch (e) {
+      console.warn('Claude calorie API error:', e);
+    }
+  }
+
+  if (totalKcal === 0 && unknowns.length === filtered.length) return null;
+
+  const result = {
+    total: Math.round(totalKcal),
+    perServing: Math.round(totalKcal / srv),
+    salt: (totalSalt / srv).toFixed(1),
+    saltTotal: totalSalt.toFixed(1),
+  };
+  _calCache.set(cacheKey, result);
+  return result;
+}
+
+async function calcCalScaled(ingredients, servings) {
+  return await calcCalFromIngredients(ingredients, servings);
+}
+
+// ============================================================
+// State
+// ============================================================
+let db = null;
+let recipes = [];
+let currentEditId = null;
+let currentModalRecipe = null;
+let selectedIngs = new Set();
+let selectedSeas = new Set();
+let selectedGenres = new Set();
+let selectedDishTypes = new Set();
+let selectedFilters = {};
+let currentRating = 0;
+let tags = [];
+let listGenreFilter = 'all';
+let unsubscribe = null;
+let unsubMaster = null;
+
+// 食材データ（テーブル形式）
+let ingRows = [];  // [{name, amount, unit, type}]  type: 'essential' | 'optional'
+let seaRows = [];  // 調味料
+let stepTexts = []; // 手順テキスト配列
+
+// 食材マスター
+let ingredientsMaster = []; // [{id, name, kcal_per_100g, salt_per_100g, unit_weights:[{unit,grams}], category, note}]
+let unitWeightRows = [];    // 登録モーダル内の単位重量行
+let _masterEditId = null;
+
+// 食材カテゴリ（設定で管理、localStorageに保存）
+const DEFAULT_ING_CATEGORIES = ['すべて','肉類','魚介','根菜類','葉物野菜','きのこ','豆腐・大豆','乳製品・卵','穀類','乾物','漬物・加工品','その他'];
+let ingCategories = []; // ['すべて', '肉類', ...]
+let currentIngCatTab = 'すべて'; // 現在選択中のカテゴリタブ
+
+function loadIngCategories() {
+  try {
+    const s = localStorage.getItem('ing_categories');
+    return s ? JSON.parse(s) : [...DEFAULT_ING_CATEGORIES];
+  } catch { return [...DEFAULT_ING_CATEGORIES]; }
+}
+function saveIngCategories() {
+  localStorage.setItem('ing_categories', JSON.stringify(ingCategories));
+}
+
+// ============================================================
+// Firebase
+// ============================================================
+function loadConfig() {
+  try { const s = localStorage.getItem('fb_config'); return s ? JSON.parse(s) : null; }
+  catch { return null; }
+}
+
+function initFirebase(config) {
+  try {
+    const app = initializeApp(config, 'cookbook-' + Date.now());
+    db = getFirestore(app);
+    startListen();
+    document.getElementById('conn-status').textContent = '✅ 接続済み';
+    document.getElementById('current-config').textContent = JSON.stringify(config, null, 2);
+    showToast('Firebaseに接続しました');
+    return true;
+  } catch(e) {
+    document.getElementById('conn-status').textContent = '❌ ' + e.message;
+    showToast('接続エラー: ' + e.message);
+    return false;
+  }
+}
+
+function startListen() {
+  if (unsubscribe) unsubscribe();
+  const q = query(collection(db, 'recipes'), orderBy('createdAt', 'desc'));
+  unsubscribe = onSnapshot(q, snap => {
+    recipes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    onDataLoaded();
+  }, err => { console.error(err); showToast('データ取得エラー'); });
+
+  // 食材マスターリスナー
+  if (unsubMaster) unsubMaster();
+  const qm = query(collection(db, 'ingredients_master'), orderBy('name', 'asc'));
+  unsubMaster = onSnapshot(qm, snap => {
+    ingredientsMaster = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderMasterList();
+    renderCatManageList();
+    // マスター更新時にタブ・チップも更新（カテゴリが変わった可能性）
+    if (recipes.length) buildFilterChips();
+    const cnt = document.getElementById('master-count');
+    if (cnt) cnt.textContent = `${ingredientsMaster.length}件登録済み`;
+  }, err => { console.error('master:', err); });
+}
+
+function onDataLoaded() {
+  // カテゴリ初期化（初回のみ）
+  if (!ingCategories.length) {
+    ingCategories = loadIngCategories();
+  }
+  buildFilterChips();
+  renderList();
+  renderCatManageList();
+  const n = recipes.length;
+  document.getElementById('db-count').textContent = `${n}品のレシピ`;
+  document.getElementById('list-count').textContent = `全${n}品`;
+  document.getElementById('total-count').textContent = `${n}品`;
+}
+
+// ============================================================
+// ページ切り替え
+// ============================================================
+window.showPage = function(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+};
+
+// ============================================================
+// フィルターチップ構築
+// ============================================================
+function buildFilterChips() {
+  // --- 食材チップ用データ収集（必須食材のみ）---
+  // レシピから食材名を収集し、マスターのcategoryと照合
+  const ingNameSet = new Set();
+  recipes.forEach(r => {
+    (r.ingredients || []).filter(i => i.type === 'essential').forEach(i => ingNameSet.add(i.name));
+  });
+  window._allIngs = [...ingNameSet].sort();
+
+  // 調味料（必須調味料のみ）
+  const seaNameSet = new Set();
+  recipes.forEach(r => {
+    (r.seasonings || []).filter(i => i.type === 'essential').forEach(i => seaNameSet.add(i.name));
+  });
+  window._allSeas = [...seaNameSet].sort();
+
+  // カテゴリタブを構築
+  renderIngCatTabs();
+  // 食材チップを現在タブで描画
+  renderIngChipsForTab(currentIngCatTab);
+  // 調味料チップを描画
+  renderSeaChips();
+
+  // ジャンル
+  const genres = [...new Set(recipes.map(r => r.cuisine_category).filter(Boolean))];
+  document.getElementById('genre-chips').innerHTML = genres.map(g =>
+    `<div class="chip" data-type="genre" data-val="${g}" onclick="toggleFilter(this)">${g}</div>`
+  ).join('');
+
+  // 料理種別
+  const dishes = [...new Set(recipes.map(r => r.dish_type).filter(Boolean))];
+  document.getElementById('dish-chips').innerHTML = dishes.map(d =>
+    `<div class="chip" data-type="dish" data-val="${d}" onclick="toggleFilter(this)">${d}</div>`
+  ).join('');
+
+  // 一覧ジャンルフィルター
+  document.getElementById('list-genre-row').innerHTML =
+    `<div class="list-chip sel" data-genre="all" onclick="selectListGenre(this)">すべて</div>` +
+    genres.map(g => `<div class="list-chip" data-genre="${g}" onclick="selectListGenre(this)">${g}</div>`).join('');
+}
+
+// カテゴリタブのHTMLを生成
+function renderIngCatTabs() {
+  const allIngs = window._allIngs || [];
+  // 各カテゴリに属する食材数を計算
+  function countForCat(cat) {
+    if (cat === 'すべて') return allIngs.length;
+    return allIngs.filter(name => {
+      const m = findMaster(name);
+      return m && m.category === cat;
+    }).length;
+  }
+
+  const tabsEl = document.getElementById('ing-cat-tabs');
+  if (!tabsEl) return;
+
+  // 食材が存在するカテゴリ＋「すべて」のみ表示
+  const visibleCats = ingCategories.filter(cat =>
+    cat === 'すべて' || countForCat(cat) > 0
+  );
+
+  tabsEl.innerHTML = visibleCats.map(cat => {
+    const n = countForCat(cat);
+    const isActive = cat === currentIngCatTab;
+    const label = cat === 'すべて' ? `すべて(${allIngs.length})` : `${cat}(${n})`;
+    return `<div class="ing-cat-tab ${isActive ? 'active' : ''}" onclick="selectIngCatTab('${cat}')">${label}</div>`;
+  }).join('');
+}
+
+// タブ選択
+window.selectIngCatTab = function(cat) {
+  currentIngCatTab = cat;
+  renderIngCatTabs();
+  renderIngChipsForTab(cat);
+};
+
+// 選択タブに応じた食材チップを描画
+function renderIngChipsForTab(cat) {
+  const allIngs = window._allIngs || [];
+  let filtered;
+  if (cat === 'すべて') {
+    filtered = allIngs;
+  } else {
+    filtered = allIngs.filter(name => {
+      const m = findMaster(name);
+      // マスター登録あり→カテゴリ一致、未登録→その他扱い
+      if (m) return m.category === cat;
+      return cat === 'その他';
+    });
+  }
+  document.getElementById('ing-chips').innerHTML = filtered.length
+    ? filtered.map(ing =>
+        `<div class="chip ${selectedIngs.has(ing) ? 'sel' : ''}" data-type="ing" data-val="${ing}" onclick="toggleFilter(this)">${ing}</div>`
+      ).join('')
+    : `<div style="font-size:0.78rem;color:var(--text3);padding:4px 0;">このカテゴリの食材はまだありません</div>`;
+}
+
+// 調味料チップ
+function renderSeaChips() {
+  const seas = window._allSeas || [];
+  const el = document.getElementById('sea-chips');
+  if (!el) return;
+  if (!seas.length) {
+    el.closest('.filter-section').style.display = 'none';
+    return;
+  }
+  el.closest('.filter-section').style.display = '';
+  el.innerHTML = seas.map(s =>
+    `<div class="chip ${selectedSeas.has(s) ? 'sel' : ''}" data-type="sea" data-val="${s}" onclick="toggleFilter(this)">${s}</div>`
+  ).join('');
+}
+
+window.toggleFilter = function(el) {
+  const type = el.dataset.type, val = el.dataset.val;
+  el.classList.toggle('sel');
+  if (type === 'ing') { selectedIngs.has(val) ? selectedIngs.delete(val) : selectedIngs.add(val); }
+  else if (type === 'sea') { selectedSeas.has(val) ? selectedSeas.delete(val) : selectedSeas.add(val); }
+  else if (type === 'genre') { selectedGenres.has(val) ? selectedGenres.delete(val) : selectedGenres.add(val); }
+  else if (type === 'dish') { selectedDishTypes.has(val) ? selectedDishTypes.delete(val) : selectedDishTypes.add(val); }
+  else {
+    if (selectedFilters[type] === val) delete selectedFilters[type];
+    else {
+      selectedFilters[type] = val;
+      document.querySelectorAll(`.chip[data-type="${type}"]`).forEach(c => { if(c!==el) c.classList.remove('sel'); });
+    }
+  }
+};
+
+// ============================================================
+// 検索
+// ============================================================
+window.doSearch = function() {
+  const results = recipes.map(r => {
+    const allIngNames = (r.ingredients || []).map(i => i.name.toLowerCase());
+    const allSeaNames = (r.seasonings || []).map(i => i.name.toLowerCase());
+    const allNames = [...allIngNames, ...allSeaNames];
+
+    // 食材フィルター
+    let ingMatched = 0;
+    selectedIngs.forEach(s => {
+      if (allIngNames.some(a => a.includes(s.toLowerCase()) || s.toLowerCase().includes(a))) ingMatched++;
+    });
+    if (selectedIngs.size > 0 && ingMatched === 0) return null;
+
+    // 調味料フィルター（独立）
+    let seaMatched = 0;
+    selectedSeas.forEach(s => {
+      if (allSeaNames.some(a => a.includes(s.toLowerCase()) || s.toLowerCase().includes(a))) seaMatched++;
+    });
+    if (selectedSeas.size > 0 && seaMatched === 0) return null;
+
+    if (selectedGenres.size > 0 && !selectedGenres.has(r.cuisine_category)) return null;
+    if (selectedDishTypes.size > 0 && !selectedDishTypes.has(r.dish_type)) return null;
+    if (selectedFilters.diff && r.difficulty !== selectedFilters.diff) return null;
+    if (selectedFilters.time) {
+      const m = parseInt(selectedFilters.time);
+      if (!r.cooking_time_min || r.cooking_time_min > m) return null;
+    }
+    if (selectedFilters.fav === 'true' && !r.favorite) return null;
+    if (selectedFilters.tried === 'true' && !r.tried) return null;
+    return { ...r, _score: ingMatched + seaMatched };
+  }).filter(Boolean).sort((a, b) => b._score - a._score);
+
+  const area = document.getElementById('search-results');
+  if (!results.length) {
+    area.innerHTML = `<div class="empty-state"><div class="ei">🥄</div><p>条件に合う料理が見つかりませんでした</p></div>`;
+    return;
+  }
+  area.innerHTML = `<div class="result-meta"><span>${results.length}</span> 品見つかりました</div>` +
+    results.map(r => recipeCard(r)).join('');
+};
+
+function recipeCard(r) {
+  const selArr = [...selectedIngs];
+  const allNames = [
+    ...(r.ingredients||[]).map(i=>i.name),
+    ...(r.seasonings||[]).map(i=>i.name)
+  ];
+  const matched = selArr.filter(s => allNames.some(a => a.toLowerCase().includes(s.toLowerCase()) || s.toLowerCase().includes(a.toLowerCase())));
+  const isFull = selArr.length > 0 && matched.length === selArr.length;
+
+  // 必須食材（最大3件）
+  const essIngs = (r.ingredients||[]).filter(i => i.type === 'essential').slice(0,3);
+  // 必須調味料（最大3件）
+  const essSeas = (r.seasonings||[]).filter(i => i.type === 'essential').slice(0,3);
+
+  const ingChips = essIngs.map(ing => {
+    const isHit = selArr.some(s => ing.name.toLowerCase().includes(s.toLowerCase()) || s.toLowerCase().includes(ing.name.toLowerCase()));
+    return `<span class="chip-mini essential-chip ${isHit ? 'hit' : ''}">${ing.name}</span>`;
+  }).join('');
+  const seaChips = essSeas.map(s => `<span class="chip-mini">${s.name}</span>`).join('');
+
+  return `<div class="recipe-card" onclick="openModal('${r.id}')">
+    <div class="card-head">
+      <div class="card-name">${r.recipe_name}</div>
+      ${selArr.length > 0 ? `<div class="match-pill ${isFull?'full':''}">${matched.length}/${selArr.length}</div>` : ''}
+    </div>
+    <div class="card-meta">
+      ${r.cuisine_category||''}${r.dish_type?' · '+r.dish_type:''}${r.cooking_time_min?' · ⏱'+r.cooking_time_min+'分':''}${r.book_title?' · 📖'+r.book_title+(r.page?' p.'+r.page:''):''}
+    </div>
+    <div class="card-ings">
+      ${essIngs.length ? `<div class="card-ing-row"><span class="card-ing-label">食材</span>${ingChips}</div>` : ''}
+      ${essSeas.length ? `<div class="card-ing-row"><span class="card-ing-label">調味料</span>${seaChips}</div>` : ''}
+    </div>
+  </div>`;
+}
+
+// ============================================================
+// 一覧
+// ============================================================
+window.selectListGenre = function(el) {
+  document.querySelectorAll('.list-chip').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  listGenreFilter = el.dataset.genre;
+  renderList();
+};
+
+function renderList() {
+  const q = (document.getElementById('list-search-input')?.value || '').toLowerCase();
+  let filtered = recipes.filter(r => {
+    if (listGenreFilter !== 'all' && r.cuisine_category !== listGenreFilter) return false;
+    if (!q) return true;
+    const txt = [r.recipe_name, r.book_title,
+      ...(r.ingredients||[]).map(i=>i.name),
+      ...(r.seasonings||[]).map(i=>i.name),
+      ...(r.tags||[])].join(' ').toLowerCase();
+    return txt.includes(q);
+  });
+  const el = document.getElementById('list-items');
+  if (!filtered.length) {
+    el.innerHTML = `<div class="empty-state"><div class="ei">📭</div><p>レシピがありません</p></div>`;
+    return;
+  }
+  el.innerHTML = filtered.map(r => `
+    <div class="list-item" onclick="openModal('${r.id}')">
+      <div class="list-item-left">
+        <div class="list-item-name">${r.recipe_name}</div>
+        <div class="list-item-meta">${r.cuisine_category||''}${r.dish_type?' · '+r.dish_type:''}${r.cooking_time_min?' · '+r.cooking_time_min+'分':''}${r.book_title?' · 📖'+r.book_title+(r.page?' p.'+r.page:''):''}</div>
+      </div>
+      <div class="list-item-right">
+        ${r.my_rating?`<span class="rating-star">${'★'.repeat(r.my_rating)}</span>`:''}
+        ${r.favorite?`<span class="fav-heart">♥</span>`:''}
+        <span style="color:var(--text3);font-size:1rem;">›</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// 詳細モーダル
+// ============================================================
+window.openModal = function(id) {
+  const r = recipes.find(x => x.id === id);
+  if (!r) return;
+  currentModalRecipe = r;
+
+  document.getElementById('m-name').textContent = r.recipe_name;
+  document.getElementById('m-book').textContent =
+    [r.book_title, r.page ? 'p.' + r.page : ''].filter(Boolean).join('　') || '本の情報なし';
+
+  const badges = [];
+  if (r.cuisine_category) badges.push(`<span class="badge badge-genre">${r.cuisine_category}</span>`);
+  if (r.dish_type) badges.push(`<span class="badge badge-dish">${r.dish_type}</span>`);
+  if (r.cooking_time_min) badges.push(`<span class="badge badge-time">⏱ ${r.cooking_time_min}分</span>`);
+  if (r.difficulty) badges.push(`<span class="badge badge-diff">${r.difficulty}</span>`);
+  if (r.favorite) badges.push(`<span class="badge badge-fav">♥ お気に入り</span>`);
+  if (r.tried) badges.push(`<span class="badge badge-diff">✓ 作った</span>`);
+  if (r.my_rating) badges.push(`<span class="badge badge-genre">${'★'.repeat(r.my_rating)}</span>`);
+  document.getElementById('m-badges').innerHTML = badges.join('');
+
+  const selArr = [...selectedIngs];
+  function ingRows(list) {
+    return (list||[]).map(ing => {
+      const isHit = selArr.some(s => ing.name.toLowerCase().includes(s.toLowerCase()) || s.toLowerCase().includes(ing.name.toLowerCase()));
+      const amtStr = ing.amount ? `${ing.amount}${ing.unit||''}` : '';
+      return `<div class="detail-ing-row">
+        <span class="detail-ing-name ${isHit?'hit':''} ${ing.type==='essential'?'essential':''}">${ing.name}</span>
+        <span class="detail-ing-amount">${amtStr}</span>
+        <span class="detail-ing-type">${ing.type==='essential'?'必須':'補助'}</span>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('m-ings').innerHTML = ingRows(r.ingredients);
+  if ((r.seasonings||[]).length) {
+    document.getElementById('m-sea-section').style.display = '';
+    document.getElementById('m-seas').innerHTML = ingRows(r.seasonings);
+  } else { document.getElementById('m-sea-section').style.display = 'none'; }
+
+  // スケーリング
+  const allIngList = [...(r.ingredients||[]), ...(r.seasonings||[])].filter(i => i.amount && parseFloat(i.amount) > 0);
+  if (allIngList.length >= 2) {
+    document.getElementById('m-scale-section').style.display = '';
+    const sel = document.getElementById('m-scale-sel');
+    sel.innerHTML = `<option value="">基準食材を選択</option>` +
+      allIngList.map((i,idx) => `<option value="${idx}">${i.name}（${i.amount}${i.unit||''}）</option>`).join('');
+    document.getElementById('m-scale-val').value = '';
+    document.getElementById('m-scale-result').textContent = '';
+    document.getElementById('m-scale-cal').textContent = '';
+    window._modalIngList = allIngList;
+    window._modalServings = r.servings || 1;
+  } else { document.getElementById('m-scale-section').style.display = 'none'; }
+
+  // 手順
+  if ((r.steps||[]).length) {
+    document.getElementById('m-steps-section').style.display = '';
+    document.getElementById('m-steps').innerHTML = (r.steps||[]).map((s,i) =>
+      `<div class="step-display">
+        <div class="step-display-num">${i+1}</div>
+        <div class="step-display-text">${s}</div>
+      </div>`
+    ).join('');
+  } else { document.getElementById('m-steps-section').style.display = 'none'; }
+
+  // カロリー（保存値 or 計算値）
+  const allIngs = [...(r.ingredients||[]), ...(r.seasonings||[])];
+  if (r.calories) {
+    document.getElementById('m-nutrition-section').style.display = '';
+    document.getElementById('m-cal').textContent = `🔥 ${r.calories} kcal`;
+    document.getElementById('m-salt').textContent = r.salt_g ? `🧂 塩分 ${r.salt_g}g` : '';
+  } else {
+    const withAmount = allIngs.filter(i => i.amount && parseFloat(i.amount) > 0);
+    if (withAmount.length) {
+      document.getElementById('m-nutrition-section').style.display = '';
+      document.getElementById('m-cal').textContent = `🔥 計算中…`;
+      document.getElementById('m-salt').textContent = '';
+      calcCalFromIngredients(allIngs, r.servings).then(calInfo => {
+        if (calInfo) {
+          document.getElementById('m-cal').textContent = `🔥 ${calInfo.perServing} kcal（Claude推定）`;
+          document.getElementById('m-salt').textContent = `🧂 塩分 ${calInfo.salt}g`;
+        } else {
+          document.getElementById('m-cal').textContent = '─';
+        }
+      });
+    } else { document.getElementById('m-nutrition-section').style.display = 'none'; }
+  }
+
+  if (r.notes) {
+    document.getElementById('m-notes-section').style.display = '';
+    document.getElementById('m-notes').textContent = r.notes;
+  } else { document.getElementById('m-notes-section').style.display = 'none'; }
+
+  document.getElementById('detail-modal').classList.add('open');
+};
+
+window.calcModalScale = async function() {
+  const list = window._modalIngList || [];
+  const idx = parseInt(document.getElementById('m-scale-sel').value);
+  const actual = parseFloat(document.getElementById('m-scale-val').value);
+  if (isNaN(idx) || isNaN(actual) || actual <= 0) {
+    document.getElementById('m-scale-result').textContent = '';
+    document.getElementById('m-scale-cal').textContent = '';
+    return;
+  }
+  const base = list[idx];
+  const baseAmt = parseFloat(base.amount) || 1;
+  const ratio = actual / baseAmt;
+  const lines = list.map((i, ix) => {
+    const scaled = ix === idx ? actual : ((parseFloat(i.amount)||0) * ratio);
+    const disp = Number.isInteger(scaled) ? scaled : scaled.toFixed(1);
+    return `${i.name}：${disp}${i.unit||''}`;
+  });
+  document.getElementById('m-scale-result').textContent = lines.join('\n');
+  document.getElementById('m-scale-cal').textContent = '🔥 計算中…';
+
+  const scaledList = list.map((i, ix) => ({
+    ...i, amount: ix === idx ? actual : ((parseFloat(i.amount)||0) * ratio)
+  }));
+  const calInfo = await calcCalScaled(scaledList, window._modalServings);
+  document.getElementById('m-scale-cal').textContent =
+    calInfo ? `🔥 ${calInfo.perServing} kcal / 人（推定）　🧂 塩分 ${calInfo.salt}g` : '推定できませんでした';
+};
+
+window.closeModal = function(e) {
+  if (e.target === document.getElementById('detail-modal')) closeModalDirect();
+};
+window.closeModalDirect = function() {
+  document.getElementById('detail-modal').classList.remove('open');
+};
+window.editFromModal = function() {
+  closeModalDirect();
+  if (!currentModalRecipe) return;
+  showPage('add');
+  loadEditForm(currentModalRecipe);
+};
+
+// ============================================================
+// 追加・編集フォーム
+// ============================================================
+window.initAddForm = function() {
+  if (currentEditId) return;
+  clearForm();
+};
+
+function clearForm() {
+  currentEditId = null;
+  ingRows = [];
+  seaRows = [];
+  stepTexts = [];
+  tags = [];
+  currentRating = 0;
+  ['f-name','f-book','f-page','f-time','f-servings','f-url','f-notes'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.value='';
+  });
+  ['f-genre','f-dish','f-diff'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.value='';
+  });
+  document.getElementById('f-tried').checked = false;
+  document.getElementById('f-fav').checked = false;
+  document.getElementById('edit-id').value = '';
+  document.getElementById('add-page-title').textContent = '➕ レシピを追加';
+  document.getElementById('del-btn').style.display = 'none';
+  renderIngTable();
+  renderSeaTable();
+  renderSteps();
+  renderTags();
+  setRatingUI(0);
+  updateCalDisplay();
+}
+
+function loadEditForm(r) {
+  currentEditId = r.id;
+  ingRows = (r.ingredients||[]).map(i => ({...i}));
+  seaRows = (r.seasonings||[]).map(i => ({...i}));
+  stepTexts = [...(r.steps||[])];
+  tags = [...(r.tags||[])];
+  currentRating = r.my_rating || 0;
+  document.getElementById('f-name').value = r.recipe_name||'';
+  document.getElementById('f-book').value = r.book_title||'';
+  document.getElementById('f-page').value = r.page||'';
+  document.getElementById('f-genre').value = r.cuisine_category||'';
+  document.getElementById('f-dish').value = r.dish_type||'';
+  document.getElementById('f-time').value = r.cooking_time_min||'';
+  document.getElementById('f-servings').value = r.servings||'';
+  document.getElementById('f-diff').value = r.difficulty||'';
+  document.getElementById('f-url').value = r.url||'';
+  document.getElementById('f-notes').value = r.notes||'';
+  document.getElementById('f-tried').checked = !!r.tried;
+  document.getElementById('f-fav').checked = !!r.favorite;
+  document.getElementById('edit-id').value = r.id;
+  document.getElementById('add-page-title').textContent = '✏️ レシピを編集';
+  document.getElementById('del-btn').style.display = '';
+  renderIngTable();
+  renderSeaTable();
+  renderSteps();
+  renderTags();
+  setRatingUI(currentRating);
+  updateCalDisplay();
+}
+
+// ---- 食材テーブル ----
+function renderIngTable() {
+  const tbody = document.getElementById('ing-tbody');
+  tbody.innerHTML = ingRows.map((row, i) => `
+    <tr>
+      <td class="td-name"><input class="ing-input-sm" value="${esc(row.name||'')}" placeholder="食材名"
+        oninput="ingRows[${i}].name=this.value; updateCalDisplay()"></td>
+      <td class="td-amount"><input class="ing-input-sm" type="number" value="${row.amount||''}" placeholder="量"
+        oninput="ingRows[${i}].amount=this.value; calcScaleOptions(); updateCalDisplay()"></td>
+      <td class="td-unit">
+        <select class="ing-select-sm" onchange="ingRows[${i}].unit=this.value; updateCalDisplay()">
+          ${unitOptions(row.unit)}
+        </select>
+      </td>
+      <td class="td-type">
+        <select class="ing-select-sm" onchange="ingRows[${i}].type=this.value">
+          <option value="essential" ${row.type==='essential'?'selected':''}>必須</option>
+          <option value="optional"  ${row.type==='optional' ?'selected':''}>補助</option>
+        </select>
+      </td>
+      <td class="td-del"><button class="step-del-btn" onclick="removeIngRow('ing',${i})">✕</button></td>
+    </tr>
+  `).join('');
+  calcScaleOptions();
+  setTimeout(() => { applyAutocompleteToTable(); updateFormUnregistered(); }, 50);
+}
+
+function renderSeaTable() {
+  const tbody = document.getElementById('sea-tbody');
+  tbody.innerHTML = seaRows.map((row, i) => `
+    <tr>
+      <td class="td-name"><input class="ing-input-sm" value="${esc(row.name||'')}" placeholder="調味料名"
+        oninput="seaRows[${i}].name=this.value; updateCalDisplay()"></td>
+      <td class="td-amount"><input class="ing-input-sm" type="number" value="${row.amount||''}" placeholder="量"
+        oninput="seaRows[${i}].amount=this.value; calcScaleOptions(); updateCalDisplay()"></td>
+      <td class="td-unit">
+        <select class="ing-select-sm" onchange="seaRows[${i}].unit=this.value; updateCalDisplay()">
+          ${unitOptions(row.unit)}
+        </select>
+      </td>
+      <td class="td-type">
+        <select class="ing-select-sm" onchange="seaRows[${i}].type=this.value">
+          <option value="essential" ${row.type==='essential'?'selected':''}>必須</option>
+          <option value="optional"  ${row.type==='optional' ?'selected':''}>補助</option>
+        </select>
+      </td>
+      <td class="td-del"><button class="step-del-btn" onclick="removeIngRow('sea',${i})">✕</button></td>
+    </tr>
+  `).join('');
+  setTimeout(() => { applyAutocompleteToTable(); updateFormUnregistered(); }, 50);
+}
+
+function unitOptions(cur) {
+  const units = ['g','ml','大さじ','小さじ','カップ','個','枚','本','kg','l','袋','パック'];
+  return units.map(u => `<option ${u===cur?'selected':''}>${u}</option>`).join('');
+}
+
+window.addIngRow = function(type) {
+  if (type === 'ing') { ingRows.push({ name:'', amount:'', unit:'g', type:'essential' }); renderIngTable(); }
+  else { seaRows.push({ name:'', amount:'', unit:'大さじ', type:'optional' }); renderSeaTable(); }
+};
+window.removeIngRow = function(type, i) {
+  if (type === 'ing') { ingRows.splice(i,1); renderIngTable(); }
+  else { seaRows.splice(i,1); renderSeaTable(); }
+  updateCalDisplay();
+};
+
+// ---- スケーリング（フォーム内） ----
+function calcScaleOptions() {
+  const allList = [...ingRows, ...seaRows].filter(i => i.name && i.amount && parseFloat(i.amount) > 0);
+  const box = document.getElementById('scale-box');
+  const sel = document.getElementById('scale-base-sel');
+  if (allList.length < 2) { box.style.display = 'none'; return; }
+  box.style.display = '';
+  const prev = sel.value;
+  sel.innerHTML = `<option value="">基準食材を選択</option>` +
+    allList.map((i,idx) => `<option value="${idx}" ${idx==prev?'selected':''}>${i.name}（${i.amount}${i.unit||''}）</option>`).join('');
+  window._formIngList = allList;
+  calcScale();
+}
+
+window.calcScale = async function() {
+  const list = window._formIngList || [];
+  const idx = parseInt(document.getElementById('scale-base-sel').value);
+  const actual = parseFloat(document.getElementById('scale-actual').value);
+  if (isNaN(idx) || isNaN(actual) || actual <= 0) {
+    document.getElementById('scale-result').textContent = '';
+    document.getElementById('scale-cal-result').textContent = '';
+    return;
+  }
+  const base = list[idx];
+  const ratio = actual / (parseFloat(base.amount) || 1);
+  const lines = list.map((i, ix) => {
+    const scaled = ix === idx ? actual : ((parseFloat(i.amount)||0) * ratio);
+    const disp = Number.isInteger(scaled) ? scaled : scaled.toFixed(1);
+    return `${i.name}：${disp}${i.unit||''}`;
+  });
+  document.getElementById('scale-result').textContent = lines.join('\n');
+  document.getElementById('scale-cal-result').textContent = '計算中…';
+
+  const scaledList = list.map((i, ix) => ({...i, amount: ix===idx ? actual : ((parseFloat(i.amount)||0)*ratio)}));
+  const srv = parseInt(document.getElementById('f-servings').value) || 1;
+  const calInfo = await calcCalScaled(scaledList, srv);
+  document.getElementById('scale-cal-result').textContent =
+    calInfo ? `🔥 ${calInfo.perServing} kcal / 人（推定）　🧂 塩分 ${calInfo.salt}g` : '推定できませんでした';
+};
+
+// ---- カロリー自動表示 ----
+// カロリー計算の遅延タイマー（入力のたびに即APIを叩かないよう debounce）
+let _calTimer = null;
+
+function updateCalDisplay() {
+  const allIngs = [...ingRows, ...seaRows].filter(i => i.name && parseFloat(i.amount) > 0);
+  const disp = document.getElementById('cal-auto-display');
+  if (!allIngs.length) { disp.style.display = 'none'; return; }
+
+  // ローディング表示
+  disp.style.display = '';
+  document.getElementById('cal-auto-num').textContent = '計算中…';
+  document.getElementById('cal-auto-sub').textContent = 'Claude APIで推定中';
+  document.getElementById('cal-auto-salt').textContent = '';
+
+  clearTimeout(_calTimer);
+  _calTimer = setTimeout(async () => {
+    const srv = parseInt(document.getElementById('f-servings').value) || 1;
+    const calInfo = await calcCalFromIngredients(allIngs, srv);
+    if (calInfo) {
+      document.getElementById('cal-auto-num').textContent = `${calInfo.perServing} kcal`;
+      document.getElementById('cal-auto-sub').textContent = `Claude推定 / 1人分　合計 ${calInfo.total} kcal`;
+      document.getElementById('cal-auto-salt').textContent = `🧂 塩分 ${calInfo.salt}g / 人`;
+    } else {
+      document.getElementById('cal-auto-num').textContent = '─';
+      document.getElementById('cal-auto-sub').textContent = '推定できませんでした（ネット接続を確認）';
+    }
+  }, 1200); // 1.2秒後に実行
+}
+window.updateCalDisplay = updateCalDisplay;
+
+// ---- 手順 ----
+function renderSteps() {
+  const c = document.getElementById('steps-container');
+  c.innerHTML = stepTexts.map((txt, i) => `
+    <div class="step-item">
+      <div class="step-num">${i+1}</div>
+      <textarea class="step-input" rows="2" placeholder="手順を入力…" oninput="stepTexts[${i}]=this.value">${esc(txt)}</textarea>
+      <button class="step-del-btn" onclick="removeStep(${i})">✕</button>
+    </div>
+  `).join('');
+}
+window.addStep = function() { stepTexts.push(''); renderSteps(); };
+window.removeStep = function(i) { stepTexts.splice(i,1); renderSteps(); };
+
+// ---- タグ ----
+function renderTags() {
+  const wrap = document.getElementById('tag-wrap');
+  const inp = document.getElementById('tag-input');
+  wrap.querySelectorAll('.tag-bubble').forEach(b => b.remove());
+  tags.forEach(t => {
+    const b = document.createElement('div');
+    b.className = 'tag-bubble optional';
+    b.innerHTML = `${t}<span class="rm" onclick="removeTag('${t}')">✕</span>`;
+    wrap.insertBefore(b, inp);
+  });
+}
+window.removeTag = function(t) { tags = tags.filter(v=>v!==t); renderTags(); };
+window.handleTagKey = function(e) {
+  if (e.key === 'Enter' || e.key === '、' || e.key === ',') {
+    e.preventDefault();
+    const val = e.target.value.trim().replace(/[、,]/g,'');
+    if (val && !tags.includes(val)) { tags.push(val); renderTags(); }
+    e.target.value = '';
+  }
+};
+
+// ---- 評価 ----
+window.setRating = function(v) { currentRating = currentRating===v ? 0 : v; setRatingUI(currentRating); };
+function setRatingUI(v) {
+  document.querySelectorAll('.star-btn').forEach(b => b.classList.toggle('on', parseInt(b.dataset.v) <= v));
+}
+
+// ---- エスケープ ----
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ============================================================
+// 保存・削除
+// ============================================================
+window.saveRecipe = async function() {
+  if (!db) { showToast('Firebase未接続です'); return; }
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { showToast('料理名を入力してください'); return; }
+
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true; btn.textContent = '保存中（カロリー推定中）…';
+
+  // Claude APIでカロリー推定（await）
+  const allIngs = [...ingRows, ...seaRows];
+  const srv = parseInt(document.getElementById('f-servings').value)||1;
+  const calInfo = await calcCalFromIngredients(allIngs, srv);
+  btn.textContent = '保存中…';
+
+  const data = {
+    recipe_name:      name,
+    book_title:       document.getElementById('f-book').value.trim()||null,
+    page:             parseInt(document.getElementById('f-page').value)||null,
+    cuisine_category: document.getElementById('f-genre').value||null,
+    dish_type:        document.getElementById('f-dish').value||null,
+    cooking_time_min: parseInt(document.getElementById('f-time').value)||null,
+    servings:         srv,
+    difficulty:       document.getElementById('f-diff').value||null,
+    url:              document.getElementById('f-url').value.trim()||null,
+    notes:            document.getElementById('f-notes').value.trim()||null,
+    tried:            document.getElementById('f-tried').checked,
+    favorite:         document.getElementById('f-fav').checked,
+    my_rating:        currentRating||null,
+    ingredients:      ingRows.filter(r=>r.name),
+    seasonings:       seaRows.filter(r=>r.name),
+    steps:            stepTexts.filter(s=>s.trim()),
+    tags:             tags,
+    calories:         calInfo ? calInfo.perServing : null,
+    salt_g:           calInfo ? parseFloat(calInfo.salt) : null,
+    updatedAt:        new Date().toISOString(),
+  };
+
+  try {
+    const editId = document.getElementById('edit-id').value;
+    if (editId) {
+      await updateDoc(doc(db, 'recipes', editId), data);
+      showToast('✅ 更新しました');
+    } else {
+      data.createdAt = new Date().toISOString();
+      await addDoc(collection(db, 'recipes'), data);
+      showToast('✅ 追加しました');
+    }
+    // 未登録食材をマスターに自動登録
+    await autoRegisterMissingIngredients([...ingRows, ...seaRows]);
+    clearForm();
+    showPage('list');
+  } catch(e) {
+    showToast('エラー: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 保存する';
+  }
+};
+
+window.deleteRecipe = async function() {
+  if (!db) return;
+  const id = document.getElementById('edit-id').value;
+  if (!id || !confirm('このレシピを削除しますか？')) return;
+  try {
+    await deleteDoc(doc(db, 'recipes', id));
+    showToast('🗑 削除しました');
+    clearForm(); showPage('list');
+  } catch(e) { showToast('エラー: ' + e.message); }
+};
+
+// ============================================================
+// Firebase設定
+// ============================================================
+window.openConfigModal = function() {
+  const cfg = loadConfig() || DEFAULT_CONFIG;
+  if (cfg) {
+    ['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId'].forEach(k => {
+      const el = document.getElementById('cfg-' + k); if(el) el.value = cfg[k]||'';
+    });
+  }
+  document.getElementById('config-modal').classList.add('open');
+};
+window.closeConfigModal = function() { document.getElementById('config-modal').classList.remove('open'); };
+window.saveFirebaseConfig = function() {
+  const config = {
+    apiKey:            document.getElementById('cfg-apiKey').value.trim(),
+    authDomain:        document.getElementById('cfg-authDomain').value.trim(),
+    projectId:         document.getElementById('cfg-projectId').value.trim(),
+    storageBucket:     document.getElementById('cfg-storageBucket').value.trim(),
+    messagingSenderId: document.getElementById('cfg-messagingSenderId').value.trim(),
+    appId:             document.getElementById('cfg-appId').value.trim(),
+  };
+  if (!config.apiKey || !config.projectId) { showToast('API KeyとProject IDは必須です'); return; }
+  localStorage.setItem('fb_config', JSON.stringify(config));
+  closeConfigModal();
+  initFirebase(config);
+};
+
+// ============================================================
+// 食材マスター — 一覧表示
+// ============================================================
+window.renderMasterList = function() {
+  const q = (document.getElementById('master-search-input')?.value || '').toLowerCase();
+  const filtered = ingredientsMaster.filter(m => !q || m.name.toLowerCase().includes(q));
+  const el = document.getElementById('master-items');
+  if (!el) return;
+
+  if (!filtered.length) {
+    el.innerHTML = `<div class="empty-state"><div class="ei">🥬</div><p>登録済み食材がありません<br>「＋ 新しい食材を登録」から追加してください</p></div>`;
+    return;
+  }
+
+  const ICONS = { '野菜':'🥕','肉類':'🥩','魚介':'🐟','卵・乳製品':'🥚','豆腐・大豆':'🫘','穀類':'🌾','調味料':'🧂','油脂':'🫙','その他':'🍽️' };
+
+  // kcal未設定を上に表示
+  const sorted = [...filtered].sort((a, b) => {
+    const aUnset = a.kcal_per_100g == null ? 0 : 1;
+    const bUnset = b.kcal_per_100g == null ? 0 : 1;
+    return aUnset - bUnset;
+  });
+
+  el.innerHTML = sorted.map(m => {
+    const icon = ICONS[m.category] || (m.kcal_per_100g == null ? '❓' : '🍽️');
+    const uwStr = (m.unit_weights||[]).map(r => `${r.unit}＝${r.grams}g`).join('　');
+    const isUnset = m.kcal_per_100g == null;
+    const borderStyle = isUnset ? 'border-color: rgba(200,96,42,0.4);' : '';
+    const calDisplay = isUnset
+      ? `<div style="font-size:0.75rem;color:var(--warm);text-align:right;line-height:1.4;">未設定<br><span style="font-size:0.65rem;color:var(--text3);">タップで検索</span></div>`
+      : `<div class="master-item-cal">${m.kcal_per_100g} kcal<div style="font-size:0.68rem;color:var(--text3);">/100g</div></div>`;
+    return `<div class="master-item" style="${borderStyle}" onclick="openMasterModal('${m.id}')">
+      <div style="font-size:1.3rem;flex-shrink:0;">${icon}</div>
+      <div class="master-item-body">
+        <div class="master-item-name">${m.name}</div>
+        <div class="master-item-meta">
+          ${m.category || (isUnset ? '<span style="color:var(--warm);font-size:0.7rem;">自動登録済み</span>' : '')}
+          ${uwStr ? '　' + uwStr : ''}
+        </div>
+      </div>
+      ${calDisplay}
+    </div>`;
+  }).join('');
+};
+
+// ============================================================
+// 食材マスター — 未登録通知
+// ============================================================
+// フォーム内の未登録食材を表示（リアルタイム）
+function updateFormUnregistered() {
+  const allRows = [...ingRows, ...seaRows].filter(i => i.name && i.name.trim());
+  const unregistered = [...new Set(allRows.filter(i => !findMaster(i.name)).map(i => i.name))];
+  const el = document.getElementById('form-unregistered');
+  if (!el) return;
+  if (!unregistered.length) { el.innerHTML = ''; return; }
+  el.innerHTML = unregistered.map(n =>
+    `<div class="unregistered-banner" onclick="openMasterModal(null,'${n.replace(/'/g,"\\'")}')">
+      🥬 <strong>${n}</strong> がマスター未登録 — タップして登録
+    </div>`
+  ).join('');
+}
+window.updateFormUnregistered = updateFormUnregistered;
+
+// レシピ保存時に未登録食材をマスターへ自動登録（名前のみ・kcal等はnull）
+async function autoRegisterMissingIngredients(ingList) {
+  if (!db) return;
+  const unregistered = ingList.filter(i => i.name && i.name.trim() && !findMaster(i.name));
+  const unique = [...new Map(unregistered.map(i => [i.name, i])).values()];
+  for (const ing of unique) {
+    try {
+      await addDoc(collection(db, 'ingredients_master'), {
+        name: ing.name.trim(),
+        kcal_per_100g: null,
+        salt_per_100g: null,
+        category: null,
+        note: '自動登録（kcal未設定）',
+        unit_weights: [],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+    } catch(e) { console.warn('auto register error:', e); }
+  }
+  if (unique.length > 0) {
+    showToast(`🥬 ${unique.length}件の食材をマスターに自動登録しました`);
+  }
+}
+
+// レシピ保存時に未登録食材をチェック（旧関数は互換のため残す）
+function checkUnregistered(ingList) {
+  updateFormUnregistered();
+}
+
+// ============================================================
+// 食材マスター — 登録モーダル開閉
+// ============================================================
+window.openMasterModal = function(id, prefillName = '') {
+  _masterEditId = id;
+  unitWeightRows = [];
+
+  if (id) {
+    // 編集モード
+    const m = ingredientsMaster.find(x => x.id === id);
+    if (!m) return;
+    const isAutoRegistered = m.kcal_per_100g == null;
+    document.getElementById('master-modal-title').textContent =
+      isAutoRegistered ? '🔍 栄養情報を取得中…' : '✏️ 食材を編集';
+    document.getElementById('master-edit-id').value = id;
+    document.getElementById('m-ing-name').value = m.name || '';
+    document.getElementById('m-kcal').value = m.kcal_per_100g != null ? m.kcal_per_100g : '';
+    document.getElementById('m-salt').value = m.salt_per_100g != null ? m.salt_per_100g : '';
+    document.getElementById('m-category').value = m.category || '';
+    document.getElementById('m-note').value = m.note === '自動登録（kcal未設定）' ? '' : (m.note || '');
+    unitWeightRows = (m.unit_weights || []).map(r => ({...r}));
+    document.getElementById('master-del-btn').style.display = '';
+  } else {
+    // 新規登録モード
+    document.getElementById('master-modal-title').textContent = '🥬 食材を登録';
+    document.getElementById('master-edit-id').value = '';
+    document.getElementById('m-ing-name').value = prefillName || '';
+    document.getElementById('m-kcal').value = '';
+    document.getElementById('m-salt').value = '';
+    document.getElementById('m-category').value = '';
+    document.getElementById('m-note').value = '';
+    document.getElementById('master-del-btn').style.display = 'none';
+  }
+
+  document.getElementById('master-search-preview').style.display = 'none';
+  renderUnitWeightRows();
+  document.getElementById('master-modal').classList.add('open');
+
+  // kcal未設定の場合（自動登録済み or 新規に名前が入っている）は自動でWeb検索
+  const m = id ? ingredientsMaster.find(x => x.id === id) : null;
+  const needsSearch = (m && m.kcal_per_100g == null) || (!id && prefillName);
+  if (needsSearch) {
+    // モーダルが開いた後に少し待ってから検索（アニメーション完了後）
+    setTimeout(() => searchIngredientInfo(), 400);
+  }
+};
+
+window.closeMasterModal = function(e) {
+  if (e.target === document.getElementById('master-modal')) closeMasterModalDirect();
+};
+window.closeMasterModalDirect = function() {
+  document.getElementById('master-modal').classList.remove('open');
+};
+
+// ============================================================
+// 食材マスター — 単位・重量行
+// ============================================================
+function renderUnitWeightRows() {
+  const c = document.getElementById('unit-weights-container');
+  c.innerHTML = unitWeightRows.map((r, i) => `
+    <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:7px;margin-bottom:7px;align-items:center;">
+      <input class="ing-input-sm" value="${escHtml(r.unit||'')}" placeholder="単位（例:本）"
+        oninput="unitWeightRows[${i}].unit=this.value">
+      <input class="ing-input-sm" type="number" value="${r.grams||''}" placeholder="g数（例:150）"
+        oninput="unitWeightRows[${i}].grams=this.value">
+      <button class="step-del-btn" onclick="removeUnitRow(${i})" style="font-size:0.9rem;">✕</button>
+    </div>
+  `).join('');
+}
+
+window.addUnitWeightRow = function() {
+  unitWeightRows.push({ unit: '', grams: '' });
+  renderUnitWeightRows();
+};
+window.removeUnitRow = function(i) {
+  unitWeightRows.splice(i, 1);
+  renderUnitWeightRows();
+};
+
+// ============================================================
+// 食材マスター — Web検索で情報取得
+// ============================================================
+window.searchIngredientInfo = async function() {
+  const name = document.getElementById('m-ing-name').value.trim();
+  if (!name) { showToast('食材名を入力してください'); return; }
+
+  const btn = document.getElementById('master-search-btn');
+  btn.disabled = true;
+  btn.textContent = '🔍 検索中…';
+
+  const preview = document.getElementById('master-search-preview');
+  preview.style.display = '';
+  preview.className = 'search-preview loading';
+  preview.textContent = `「${name}」の栄養情報を検索中…`;
+
+  const prompt = `「${name}」について以下の情報を調べてください。
+web検索ツールを使い、日本食品標準成分表や栄養情報サイトから正確な数値を取得してください。
+
+必ず以下のJSONのみを返してください（説明・コメント・マークダウン不要）：
+{
+  "kcal_per_100g": 数値または null,
+  "salt_per_100g": 数値または null,
+  "category": "野菜|肉類|魚介|卵・乳製品|豆腐・大豆|穀類|調味料|油脂|その他" のいずれか,
+  "unit_weights": [
+    {"unit": "単位名", "grams": 数値}
+  ],
+  "note": "特記事項（皮付き計量など）または空文字"
+}
+
+unit_weightsには「1個」「1本」「1枚」「1切れ」「1パック」など実用的な単位を最大4つ含めてください。
+グラム数は実態に近い代表値（範囲がある場合は中央値）を使用してください。`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 400,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+    const data = await res.json();
+    const text = (data.content || []).map(c => c.text || '').join('').trim();
+    const parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
+
+    // フォームに反映
+    if (parsed.kcal_per_100g != null) document.getElementById('m-kcal').value = parsed.kcal_per_100g;
+    if (parsed.salt_per_100g != null) document.getElementById('m-salt').value = parsed.salt_per_100g;
+    if (parsed.category) document.getElementById('m-category').value = parsed.category;
+    if (parsed.note) document.getElementById('m-note').value = parsed.note;
+    if (parsed.unit_weights && parsed.unit_weights.length) {
+      unitWeightRows = parsed.unit_weights.map(r => ({ unit: r.unit, grams: r.grams }));
+      renderUnitWeightRows();
+    }
+
+    // タイトルを「取得完了」に更新
+    document.getElementById('master-modal-title').textContent = '✅ 情報を取得しました';
+
+    // プレビュー表示
+    const uwRows = (parsed.unit_weights||[]).map(r =>
+      `<div class="preview-row"><span class="preview-key">1${r.unit}</span><span class="preview-val">≈ ${r.grams}g</span></div>`
+    ).join('');
+    preview.className = 'search-preview';
+    preview.innerHTML = `
+      <div class="preview-row"><span class="preview-key">カロリー</span><span class="preview-val">${parsed.kcal_per_100g ?? '─'} kcal/100g</span></div>
+      <div class="preview-row"><span class="preview-key">塩分</span><span class="preview-val">${parsed.salt_per_100g ?? '─'} g/100g</span></div>
+      <div class="preview-row"><span class="preview-key">カテゴリ</span><span class="preview-val">${parsed.category||'─'}</span></div>
+      ${uwRows}
+      ${parsed.note ? `<div class="preview-row"><span class="preview-key">メモ</span><span class="preview-val">${parsed.note}</span></div>` : ''}
+      <div style="margin-top:8px;font-size:0.75rem;color:var(--text3);">↑ 内容を確認して「登録する」を押してください</div>
+    `;
+  } catch (e) {
+    document.getElementById('master-modal-title').textContent = '✏️ 食材を編集';
+    preview.className = 'search-preview';
+    preview.textContent = '情報の取得に失敗しました。手動で入力してください。';
+    console.warn('Master search error:', e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔄 再検索';
+  }
+};
+
+// ============================================================
+// 食材マスター — 保存・削除
+// ============================================================
+window.saveMasterItem = async function() {
+  if (!db) { showToast('Firebase未接続です'); return; }
+  const name = document.getElementById('m-ing-name').value.trim();
+  if (!name) { showToast('食材名を入力してください'); return; }
+
+  const data = {
+    name,
+    kcal_per_100g: parseFloat(document.getElementById('m-kcal').value) || null,
+    salt_per_100g: parseFloat(document.getElementById('m-salt').value) || null,
+    category: document.getElementById('m-category').value || null,
+    note: document.getElementById('m-note').value.trim() || null,
+    unit_weights: unitWeightRows.filter(r => r.unit && r.grams).map(r => ({
+      unit: r.unit, grams: parseFloat(r.grams)
+    })),
+    updatedAt: new Date().toISOString(),
+  };
+
+  try {
+    const editId = document.getElementById('master-edit-id').value;
+    if (editId) {
+      await updateDoc(doc(db, 'ingredients_master', editId), data);
+      showToast(`✅ ${name} を更新しました`);
+    } else {
+      data.createdAt = new Date().toISOString();
+      await addDoc(collection(db, 'ingredients_master'), data);
+      showToast(`✅ ${name} を登録しました`);
+    }
+    closeMasterModalDirect();
+    _calCache.clear(); // カロリーキャッシュをクリア
+  } catch (e) {
+    showToast('エラー: ' + e.message);
+  }
+};
+
+window.deleteMasterItem = async function() {
+  if (!db) return;
+  const id = document.getElementById('master-edit-id').value;
+  if (!id || !confirm('この食材をマスターから削除しますか？')) return;
+  try {
+    await deleteDoc(doc(db, 'ingredients_master', id));
+    showToast('🗑 削除しました');
+    closeMasterModalDirect();
+    _calCache.clear();
+  } catch (e) {
+    showToast('エラー: ' + e.message);
+  }
+};
+
+// ============================================================
+// オートコンプリート（食材入力フォーム内）
+// ============================================================
+function setupAutocomplete(inputEl, type) {
+  // すでに設定済みなら何もしない
+  if (inputEl.dataset.ac) return;
+  inputEl.dataset.ac = '1';
+
+  let dropdown = null;
+
+  inputEl.addEventListener('input', () => {
+    const q = inputEl.value.trim().toLowerCase();
+    if (dropdown) dropdown.remove();
+    dropdown = null;
+    if (!q || ingredientsMaster.length === 0) return;
+
+    const matches = ingredientsMaster
+      .filter(m => m.name.toLowerCase().includes(q))
+      .slice(0, 8);
+    if (!matches.length) return;
+
+    dropdown = document.createElement('div');
+    dropdown.className = 'autocomplete-list';
+    matches.forEach(m => {
+      const item = document.createElement('div');
+      item.className = 'autocomplete-item';
+      const uw = (m.unit_weights||[]).slice(0,2).map(r=>`${r.unit}=${r.grams}g`).join(' ');
+      item.innerHTML = `<span>${m.name}</span><span class="autocomplete-item-sub">${m.kcal_per_100g!=null?m.kcal_per_100g+'kcal':''}${uw?' '+uw:''}</span>`;
+      item.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        inputEl.value = m.name;
+        inputEl.dispatchEvent(new Event('input', {bubbles:true}));
+        if (dropdown) { dropdown.remove(); dropdown = null; }
+      });
+      dropdown.appendChild(item);
+    });
+
+    inputEl.parentNode.style.position = 'relative';
+    inputEl.parentNode.appendChild(dropdown);
+  });
+
+  inputEl.addEventListener('blur', () => {
+    setTimeout(() => { if (dropdown) { dropdown.remove(); dropdown = null; } }, 200);
+  });
+}
+
+// ============================================================
+// 食材テーブル行にオートコンプリートを適用
+// ============================================================
+function applyAutocompleteToTable() {
+  document.querySelectorAll('#ing-tbody input[type=text], #ing-tbody input:not([type]), #sea-tbody input[type=text], #sea-tbody input:not([type])').forEach(el => {
+    if (el.placeholder && (el.placeholder.includes('食材') || el.placeholder.includes('調味料'))) {
+      setupAutocomplete(el, 'ing');
+    }
+  });
+}
+
+// escHtml（HTMLエスケープ）
+function escHtml(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ============================================================
+// 食材カテゴリ管理（設定ページ）
+// ============================================================
+
+/** 設定ページのカテゴリ管理リストを描画 */
+function renderCatManageList() {
+  const el = document.getElementById('cat-list');
+  if (!el) return;
+
+  // 各カテゴリに何件の食材が属するかカウント
+  function masterCount(cat) {
+    if (cat === 'すべて') return ingredientsMaster.length;
+    return ingredientsMaster.filter(m => m.category === cat).length;
+  }
+
+  el.innerHTML = ingCategories.map((cat, i) => {
+    const n = masterCount(cat);
+    const isFirst = i === 0;
+    const isLast = i === ingCategories.length - 1;
+    const isSystem = cat === 'すべて'; // 「すべて」は削除不可
+    return `<div class="cat-manage-item">
+      <div class="cat-manage-name">${escHtml(cat)}</div>
+      <div class="cat-manage-count">${n}件</div>
+      <button class="cat-move-btn" onclick="moveCat(${i},-1)" ${isFirst ? 'disabled style="opacity:0.3"' : ''} title="上へ">▲</button>
+      <button class="cat-move-btn" onclick="moveCat(${i},1)" ${isLast ? 'disabled style="opacity:0.3"' : ''} title="下へ">▼</button>
+      ${isSystem ? '<div style="width:44px;"></div>' :
+        `<button class="cat-del-btn" onclick="deleteCat(${i})" title="削除">削除</button>`}
+    </div>`;
+  }).join('');
+}
+
+/** カテゴリを上下に移動 */
+window.moveCat = function(i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= ingCategories.length) return;
+  [ingCategories[i], ingCategories[j]] = [ingCategories[j], ingCategories[i]];
+  saveIngCategories();
+  renderCatManageList();
+  buildFilterChips(); // タブに即反映
+};
+
+/** カテゴリを削除 */
+window.deleteCat = function(i) {
+  const cat = ingCategories[i];
+  const n = ingredientsMaster.filter(m => m.category === cat).length;
+  const msg = n > 0
+    ? `「${cat}」を削除しますか？\n（このカテゴリに${n}件の食材が登録されていますが、食材自体は削除されません）`
+    : `「${cat}」を削除しますか？`;
+  if (!confirm(msg)) return;
+  ingCategories.splice(i, 1);
+  saveIngCategories();
+  // タブが削除されたカテゴリを選択中なら「すべて」に戻す
+  if (currentIngCatTab === cat) currentIngCatTab = 'すべて';
+  renderCatManageList();
+  buildFilterChips();
+};
+
+/** カテゴリを追加 */
+window.addIngCategory = function() {
+  const input = document.getElementById('new-cat-input');
+  const name = input.value.trim();
+  if (!name) { showToast('カテゴリ名を入力してください'); return; }
+  if (ingCategories.includes(name)) { showToast('同じ名前のカテゴリが既にあります'); return; }
+  ingCategories.push(name);
+  saveIngCategories();
+  input.value = '';
+  renderCatManageList();
+  buildFilterChips();
+  showToast(`✅ 「${name}」を追加しました`);
+};
+
+// ============================================================
+// CSV エクスポート
+// ============================================================
+window.exportCSV = function() {
+  const headers = ['recipe_name','book_title','page','cuisine_category','dish_type',
+    'cooking_time_min','servings','difficulty','calories','salt_g',
+    'tried','favorite','my_rating','notes','url','tags','steps','createdAt'];
+  const rows = recipes.map(r =>
+    headers.map(h => {
+      const v = r[h];
+      if (Array.isArray(v)) return '"' + v.join('|') + '"';
+      if (typeof v === 'string' && (v.includes(',') || v.includes('\n')))
+        return '"' + v.replace(/"/g,'""') + '"';
+      return v ?? '';
+    }).join(',')
+  );
+  const csv = '\uFEFF' + headers.join(',') + '\n' + rows.join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'cookbook_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  showToast('CSVをエクスポートしました');
+};
+
+// ============================================================
+// CSV インポート（旧形式互換）
+// ============================================================
+window.importCSV = async function(e) {
+  if (!db) { showToast('Firebase未接続です'); return; }
+  const file = e.target.files[0]; if (!file) return;
+  const text = await file.text();
+  const lines = text.replace(/^\uFEFF/,'').split('\n');
+  const headers = lines[0].split(',');
+  let count = 0;
+  for (let i = 1; i < lines.length; i++) {
+    if (!lines[i].trim()) continue;
+    const vals = parseCSVLine(lines[i]);
+    const r = {};
+    headers.forEach((h, idx) => {
+      const v = vals[idx]||'';
+      if (['main_ingredients','seasonings','sub_ingredients','tags','steps'].includes(h)) {
+        r[h] = v ? v.split(/[/|]/).map(s=>s.trim()).filter(Boolean) : [];
+      } else if (['cooking_time_min','page','servings','my_rating'].includes(h)) {
+        r[h] = v ? parseInt(v) : null;
+      } else if (['calories','salt_g'].includes(h)) {
+        r[h] = v ? parseFloat(v) : null;
+      } else if (['tried','favorite'].includes(h)) {
+        r[h] = v === 'true' || v === 'TRUE' || v === '1';
+      } else { r[h] = v||null; }
+    });
+    if (!r.recipe_name) continue;
+    // 旧形式変換
+    if (r.main_ingredients && !r.ingredients) {
+      r.ingredients = r.main_ingredients.map(n => ({ name:n, amount:'', unit:'g', type:'essential' }));
+      if (r.sub_ingredients) r.ingredients.push(...r.sub_ingredients.map(n => ({ name:n, amount:'', unit:'g', type:'optional' })));
+    }
+    if (r.seasonings && !r.seasonings[0]?.name) {
+      r.seasonings = r.seasonings.map(n => ({ name:n, amount:'', unit:'大さじ', type:'optional' }));
+    }
+    r.updatedAt = new Date().toISOString();
+    if (!r.createdAt) r.createdAt = new Date().toISOString();
+    await addDoc(collection(db, 'recipes'), r);
+    count++;
+  }
+  showToast(`✅ ${count}件インポートしました`);
+  e.target.value = '';
+};
+
+function parseCSVLine(line) {
+  const result = []; let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c==='"') { inQ=!inQ; continue; }
+    if (c===',' && !inQ) { result.push(cur); cur=''; continue; }
+    cur += c;
+  }
+  result.push(cur);
+  return result;
+}
+
+// ============================================================
+// トースト
+// ============================================================
+window.showToast = function(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+};
+
+// ============================================================
+// 起動
+// ============================================================
+// ★ デフォルト設定を埋め込む
+const DEFAULT_CONFIG = {
+  apiKey: "AIzaSyDNcwV6cgB6d1gGW-eTCBzhUCDzcubrcKY",
+  authDomain: "my-book-1b831.firebaseapp.com",
+  projectId: "my-book-1b831",
+  storageBucket: "my-book-1b831.firebasestorage.app",
+  messagingSenderId: "855528077528",
+  appId: "1:855528077528:web:99c4ccfeb200f0682affad"
+};
+
+(function init() {
+  const cfg = loadConfig() || DEFAULT_CONFIG; // 保存済みがなければデフォルトを使う
+  if (cfg && cfg.apiKey) {
+    initFirebase(cfg);
+  } else {
+    document.getElementById('db-count').textContent = 'Firebase未接続';
+    document.getElementById('conn-status').textContent = '⚙️ 設定が必要';
+    // デモデータ
+    recipes = [
+      { id:'demo1', recipe_name:'肉じゃが', book_title:'きょうの料理', page:42,
+        cuisine_category:'和食', dish_type:'煮物', cooking_time_min:30, difficulty:'初級', servings:4,
+        ingredients:[
+          {name:'牛薄切り肉',amount:'200',unit:'g',type:'essential'},
+          {name:'じゃがいも',amount:'400',unit:'g',type:'essential'},
+          {name:'玉ねぎ',amount:'200',unit:'g',type:'essential'},
+          {name:'にんじん',amount:'100',unit:'g',type:'optional'},
+          {name:'糸こんにゃく',amount:'100',unit:'g',type:'optional'},
+        ],
+        seasonings:[
+          {name:'醤油',amount:'3',unit:'大さじ',type:'essential'},
+          {name:'みりん',amount:'3',unit:'大さじ',type:'essential'},
+          {name:'砂糖',amount:'1',unit:'大さじ',type:'essential'},
+          {name:'酒',amount:'2',unit:'大さじ',type:'optional'},
+        ],
+        steps:['じゃがいも・にんじんは一口大、玉ねぎはくし切りにする。','鍋を熱して牛肉を炒め、色が変わったら野菜を加える。','だし・醤油・みりん・砂糖を加えて中火で20分煮る。'],
+        tags:['作り置き','お弁当向き'], tried:true, favorite:true, my_rating:5,
+        notes:'じゃがいもは男爵がおすすめ。', calories:248, salt_g:2.1 },
+      { id:'demo2', recipe_name:'鶏の唐揚げ', book_title:'きょうの料理', page:24,
+        cuisine_category:'和食', dish_type:'揚げ物', cooking_time_min:25, difficulty:'初級', servings:4,
+        ingredients:[
+          {name:'鶏もも肉',amount:'500',unit:'g',type:'essential'},
+          {name:'片栗粉',amount:'50',unit:'g',type:'essential'},
+          {name:'揚げ油',amount:'500',unit:'ml',type:'optional'},
+        ],
+        seasonings:[
+          {name:'醤油',amount:'2',unit:'大さじ',type:'essential'},
+          {name:'酒',amount:'1',unit:'大さじ',type:'essential'},
+          {name:'みりん',amount:'1',unit:'大さじ',type:'optional'},
+        ],
+        steps:['鶏肉を一口大に切り、調味料に20分漬ける。','片栗粉をまぶして170℃の油で3分揚げる。','油を190℃に上げて二度揚げしてカリッとさせる。'],
+        tags:['お弁当向き','お酒に合う'], tried:true, favorite:true, my_rating:5, calories:320, salt_g:1.8 },
+    ];
+    onDataLoaded();
+    showToast('⚠️ デモモード（設定からFirebase接続してください）');
+  }
+})();
+</script>
+</body>
+</html>
