@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>書籍管理</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: sans-serif; font-size: 14px; background: #f5f5f5; }
+  header { background: #3a7bd5; color: white; padding: 10px 16px; display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 16px; flex: 1; }
+  .tab-bar { display: flex; background: #2c5fb3; }
+  .tab-bar button { flex: 1; padding: 8px; border: none; background: none; color: #cce; cursor: pointer; font-size: 13px; }
+  .tab-bar button.active { background: #f5f5f5; color: #333; font-weight: bold; }
+  .page { display: none; padding: 12px; }
+  .page.active { display: block; }
+
+  /* 検索ページ */
+  .search-bar { display: flex; gap: 6px; margin-bottom: 10px; }
+  .search-bar input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 15px; }
+  .search-bar button { padding: 8px 14px; background: #3a7bd5; color: white; border: none; border-radius: 4px; cursor: pointer; }
+  .result-item { background: white; border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.1); cursor: pointer; }
+  .result-item:hover { background: #eef3ff; }
+  .result-title { font-size: 13px; font-weight: bold; word-break: break-all; }
+  .result-meta { font-size: 12px; color: #666; margin-top: 3px; }
+  .badge { display: inline-block; background: #e0e8ff; color: #3a7bd5; border-radius: 3px; padding: 1px 6px; margin-right: 4px; font-size: 11px; }
+  .count-badge { background: #fff0e0; color: #c07000; }
+
+  /* 詳細モーダル */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 100; }
+  .modal-bg.open { display: flex; align-items: center; justify-content: center; }
+  .modal { background: white; border-radius: 8px; padding: 16px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; }
+  .modal h2 { font-size: 14px; margin-bottom: 12px; word-break: break-all; }
+  .modal label { display: block; font-size: 12px; color: #666; margin-top: 8px; }
+  .modal input, .modal textarea, .modal select { width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; margin-top: 2px; }
+  .modal textarea { height: 60px; resize: vertical; }
+  .btn-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .btn { padding: 8px 14px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
+  .btn-primary { background: #3a7bd5; color: white; }
+  .btn-success { background: #28a745; color: white; }
+  .btn-danger { background: #dc3545; color: white; }
+  .btn-gray { background: #999; color: white; }
+
+  /* 登録ページ */
+  .form-group { margin-bottom: 10px; }
+  .form-group label { display: block; font-size: 12px; color: #555; margin-bottom: 2px; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+
+  /* インポートページ */
+  #import-status { margin-top: 10px; font-size: 13px; color: #555; white-space: pre-wrap; }
+  .info-box { background: #e8f4ff; border-left: 3px solid #3a7bd5; padding: 10px; border-radius: 4px; font-size: 13px; line-height: 1.6; margin-bottom: 12px; }
+
+  .loading { text-align: center; padding: 30px; color: #888; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 書籍管理</h1>
+  <span id="count-info" style="font-size:12px;opacity:.8"></span>
+</header>
+<div class="tab-bar">
+  <button class="active" onclick="showPage('search')">🔍 検索</button>
+  <button onclick="showPage('register')">➕ 新規登録</button>
+  <button onclick="showPage('manage')">⚙️ 管理</button>
+  <button onclick="showPage('import')">📥 インポート</button>  
+  <button class="btn btn-gray" onclick="exportJSON()">💾 JSONエクスポート</button>
+</div>
+
+<!-- 検索ページ -->
+<div id="page-search" class="page active">
+  <div class="search-bar">
+    <input id="q" type="text" placeholder="タイトルの一部を入力..." oninput="onSearch()" autocomplete="off">
+    <button onclick="onSearch()">検索</button>
+  </div>
+  <div id="results"><div class="loading">検索ワードを入力してください</div></div>
+</div>
+
+<!-- 新規登録ページ -->
+<div id="page-register" class="page">
+  <div class="form-group"><label>タイトル *</label><input id="reg-title" type="text"></div>
+  <div class="form-group"><label>カウント数</label><input id="reg-count" type="number" value="1"></div>
+  <div class="form-group"><label>カテゴリ</label><input id="reg-category" type="text" placeholder="例: 異世界転生・召喚系"></div>
+  <div class="form-group"><label>シート/グループ</label><input id="reg-sheet" type="text"></div>
+  <div class="form-group"><label>タグ (カンマ区切り)</label><input id="reg-tags" type="text" placeholder="例: ファンタジー,恋愛"></div>
+  <div class="form-group"><label>メモ</label><textarea id="reg-memo"></textarea></div>
+  <button class="btn btn-primary" onclick="registerNew()">登録する</button>
+  <div id="reg-status" style="margin-top:8px;font-size:13px;"></div>
+</div>
+
+<!-- インポートページ -->
+<div id="page-import" class="page">
+  <div class="info-box">
+    works.jsonをFirebaseにアップロードします。<br>
+    初回のみ実行してください（重複登録に注意）。
+  </div>
+  <input type="file" id="import-file" accept=".json">
+  <button class="btn btn-primary" style="margin-top:8px" onclick="startImport()">Firebaseにアップロード</button>
+  <div id="import-status"></div>
+</div>
+
+<div id="page-manage" class="page">
+  <h3 style="margin-bottom:12px">カテゴリ一括変更</h3>
+  <div class="form-group">
+    <label>変更前（選択または入力）</label>
+    <input id="cat-from" type="text" list="cat-list" oninput="filterCatList('cat-from','cat-list')">
+    <datalist id="cat-list"></datalist>
+  </div>
+  <div class="form-group">
+    <label>変更後（選択または入力）</label>
+    <input id="cat-to" type="text" list="cat-list2">
+    <datalist id="cat-list2"></datalist>
+  </div>
+  <button class="btn btn-primary" onclick="bulkUpdateCategory()">全件変更</button>
+  <div id="cat-status" style="margin:8px 0 20px;font-size:13px"></div>
+
+  <h3 style="margin-bottom:12px">タグ一括変更</h3>
+  <div class="form-group">
+    <label>変更前タグ（選択または入力）</label>
+    <input id="tag-from" type="text" list="tag-list" oninput="filterTagList('tag-from','tag-list')">
+    <datalist id="tag-list"></datalist>
+  </div>
+  <div class="form-group">
+    <label>変更後タグ（空欄で削除）</label>
+    <input id="tag-to" type="text" list="tag-list2">
+    <datalist id="tag-list2"></datalist>
+  </div>
+  <button class="btn btn-primary" onclick="bulkUpdateTag()">全件変更</button>
+  <div id="tag-status" style="margin-top:8px;font-size:13px"></div>
+
+  <hr style="margin:20px 0">
+  <h3 style="margin-bottom:12px">📂 ルートフォルダ設定</h3>
+  <div class="info-box">PC側でserver.pyを起動している場合のみ使えます。</div>
+  <div id="roots-list" style="margin-bottom:10px"></div>
+  <button class="btn btn-primary" onclick="showAddRoot()">＋ フォルダを追加</button>
+  <div id="root-browser" style="display:none;margin-top:12px;background:white;border-radius:6px;padding:10px">
+    <div id="breadcrumb" style="font-size:12px;color:#666;margin-bottom:8px"></div>
+    <div id="folder-list"></div>
+    <button class="btn btn-gray" style="margin-top:8px" onclick="document.getElementById('root-browser').style.display='none'">キャンセル</button>
+  </div>
+</div>
+
+<!-- 詳細モーダル -->
+<div class="modal-bg" id="modal-bg" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h2 id="modal-title"></h2>
+    <label>カウント数</label>
+    <input id="modal-count" type="number">
+    <label>マーク</label>
+    <input id="modal-mark" type="text">
+    <label>カテゴリ</label>
+    <input id="modal-category" type="text">
+    <label>タグ (カンマ区切り)</label>
+    <input id="modal-tags" type="text">
+    <label>メモ</label>
+    <textarea id="modal-memo"></textarea>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveModal()">保存</button>
+      <button class="btn btn-success" onclick="incrementModal()">+1</button>
+      <button class="btn btn-danger" onclick="deleteWork()">削除</button>
+      <button class="btn btn-success" onclick="openFolderForWork()">📂 フォルダを開く</button>
+      <button class="btn btn-gray" onclick="document.getElementById('modal-bg').classList.remove('open')">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, update, remove, push, onValue, query, limitToFirst }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDNcwV6cgB6d1gGW-eTCBzhUCDzcubrcKY",
+  authDomain: "my-book-1b831.firebaseapp.com",
+  databaseURL: "https://my-book-1b831-default-rtdb.firebaseio.com",
+  projectId: "my-book-1b831",
+  storageBucket: "my-book-1b831.firebasestorage.app",
+  messagingSenderId: "855528077528",
+  appId: "1:855528077528:web:99c4ccfeb200f0682affad"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// キャッシュ
+let allWorks = {}; // id -> work
+let currentEditId = null;
+
+// 起動時に全件取得
+const worksRef = ref(db, 'works');
+onValue(worksRef, snap => {
+  allWorks = snap.val() || {};
+  if (document.getElementById('cat-list')) buildManageLists();
+  document.getElementById('count-info').textContent = `${Object.keys(allWorks).length}件`;
+});
+
+// 正規化
+function normalize(s) {
+  return String(s||'').replace(/^[〇●○xX×✓vwmn\s]+|[〇●○xX×✓vwmn\s\-]+$/g,'').trim();
+}
+
+// あいまいスコア(部分一致ベース)
+function score(query, target) {
+  const q = normalize(query).toLowerCase();
+  const t = normalize(target).toLowerCase();
+  if (!q) return 0;
+  if (t.includes(q)) return 100;
+  // 文字の一致率
+  let match = 0;
+  for (let c of q) if (t.includes(c)) match++;
+  return Math.floor(match / q.length * 80);
+}
+
+window.onSearch = function() {
+  const q = document.getElementById('q').value.trim();
+  if (!q) return;
+  const results = [];
+  for (const [id, w] of Object.entries(allWorks)) {
+    const s = score(q, w.title || '');
+    if (s >= 50) results.push({id, w, s});
+  }
+  results.sort((a,b) => b.s - a.s);
+  const el = document.getElementById('results');
+  if (!results.length) { el.innerHTML = '<div class="loading">見つかりませんでした</div>'; return; }
+  el.innerHTML = results.slice(0,40).map(({id,w}) => `
+    <div class="result-item" onclick="openModal('${id}')">
+      <div class="result-title">${w.title||''}</div>
+      <div class="result-meta">
+        <span class="badge count-badge">📖 ${w.count ?? '-'}</span>
+        <span class="badge">${w.category||w.sheet||''}</span>
+        ${w.mark ? `<span class="badge">${w.mark}</span>` : ''}
+        ${w.memo ? `<span style="color:#888;font-size:11px">📝${w.memo}</span>` : ''}
+      </div>
+    </div>`).join('');
+};
+
+window.openModal = function(id) {
+  currentEditId = id;
+  const w = allWorks[id];
+  document.getElementById('modal-title').textContent = w.title;
+  document.getElementById('modal-count').value = w.count ?? '';
+  document.getElementById('modal-mark').value = w.mark || '';
+  document.getElementById('modal-category').value = w.category || '';
+  document.getElementById('modal-tags').value = (w.tags||[]).join(', ');
+  document.getElementById('modal-memo').value = w.memo || '';
+  document.getElementById('modal-bg').classList.add('open');
+};
+
+window.closeModal = function(e) {
+  document.getElementById('modal-bg').classList.remove('open');
+};
+
+window.saveModal = async function() {
+  if (!currentEditId) return;
+  const tags = document.getElementById('modal-tags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  await update(ref(db, `works/${currentEditId}`), {
+    count: parseInt(document.getElementById('modal-count').value) || 0,
+    mark: document.getElementById('modal-mark').value,
+    category: document.getElementById('modal-category').value,
+    tags,
+    memo: document.getElementById('modal-memo').value,
+  });
+  document.getElementById('modal-bg').classList.remove('open');
+};
+
+window.incrementModal = async function() {
+  if (!currentEditId) return;
+  const w = allWorks[currentEditId];
+  const newCount = (parseInt(w.count)||0) + 1;
+  await update(ref(db, `works/${currentEditId}`), { count: newCount });
+  document.getElementById('modal-count').value = newCount;
+};
+
+window.deleteWork = async function() {
+  if (!currentEditId) return;
+  if (!confirm('削除しますか？')) return;
+  await remove(ref(db, `works/${currentEditId}`));
+  document.getElementById('modal-bg').classList.remove('open');
+};
+
+window.registerNew = async function() {
+  const title = document.getElementById('reg-title').value.trim();
+  if (!title) { document.getElementById('reg-status').textContent = 'タイトルは必須です'; return; }
+  const tags = document.getElementById('reg-tags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  const newRef = push(ref(db, 'works'));
+  await set(newRef, {
+    title,
+    titleNorm: normalize(title),
+    count: parseInt(document.getElementById('reg-count').value) || 1,
+    category: document.getElementById('reg-category').value.trim(),
+    sheet: document.getElementById('reg-sheet').value.trim(),
+    tags,
+    memo: document.getElementById('reg-memo').value.trim(),
+    mark: '',
+  });
+  document.getElementById('reg-status').textContent = '✅ 登録しました';
+  ['reg-title','reg-count','reg-category','reg-sheet','reg-tags','reg-memo'].forEach(id => {
+    const el = document.getElementById(id);
+    el.value = id === 'reg-count' ? '1' : '';
+  });
+};
+
+window.startImport = async function() {
+  const file = document.getElementById('import-file').files[0];
+  if (!file) { alert('ファイルを選択してください'); return; }
+  const status = document.getElementById('import-status');
+  status.textContent = '読み込み中...';
+  const text = await file.text();
+  const imports = JSON.parse(text);
+  status.textContent = `${imports.length}件 比較中...`;
+
+  // 既存データをtitleNormをキーにマップ化
+  const existingByNorm = {};
+  for (const [id, w] of Object.entries(allWorks)) {
+    const key = normalize(w.title || '');
+    existingByNorm[key] = { id, w };
+  }
+
+  let added = 0, updated = 0, skipped = 0;
+  const BATCH = 50;
+  const items = imports.map(imp => {
+    const key = normalize(imp.title || '');
+    const existing = existingByNorm[key];
+    if (!existing) {
+      // 新規
+      return { type: 'add', data: {
+        title: imp.title || '',
+        titleNorm: key,
+        count: imp.count ?? null,
+        mark: imp.mark || '',
+        category: imp.category || '',
+        sheet: imp.sheet || '',
+        tags: imp.tags || [],
+        memo: imp.memo || '',
+      }};
+    }
+    // 既存：インポート側の値で上書き(nullは既存を保持)
+    const merged = {};
+    if (imp.count != null && imp.count !== existing.w.count) merged.count = imp.count;
+    if (imp.mark && imp.mark !== existing.w.mark) merged.mark = imp.mark;
+    if (imp.category && imp.category !== existing.w.category) merged.category = imp.category;
+    if (imp.sheet && imp.sheet !== existing.w.sheet) merged.sheet = imp.sheet;
+    if (imp.memo && imp.memo !== existing.w.memo) merged.memo = imp.memo;
+    if (Object.keys(merged).length === 0) return { type: 'skip' };
+    return { type: 'update', id: existing.id, data: merged };
+  });
+
+  for (let i = 0; i < items.length; i += BATCH) {
+    const batch = items.slice(i, i + BATCH);
+    await Promise.all(batch.map(item => {
+      if (item.type === 'add') { added++; const r = push(ref(db, 'works')); return set(r, item.data); }
+      if (item.type === 'update') { updated++; return update(ref(db, `works/${item.id}`), item.data); }
+      skipped++;
+      return Promise.resolve();
+    }));
+    status.textContent = `処理中... ${Math.min(i+BATCH, items.length)} / ${items.length}`;
+  }
+  status.textContent = `✅ 新規: ${added}件　更新: ${updated}件　変更なし: ${skipped}件`;
+};
+
+window.showPage = function(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-bar button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  event.target.classList.add('active');
+};
+
+window.bulkUpdateCategory = async function() {
+  const from = document.getElementById('cat-from').value.trim();
+  const to = document.getElementById('cat-to').value.trim();
+  if (!from) return;
+  const targets = Object.entries(allWorks).filter(([,w]) => w.category === from);
+  await Promise.all(targets.map(([id]) => update(ref(db, `works/${id}`), {category: to})));
+  document.getElementById('cat-status').textContent = `✅ ${targets.length}件変更しました`;
+};
+
+window.bulkUpdateTag = async function() {
+  const from = document.getElementById('tag-from').value.trim();
+  const to = document.getElementById('tag-to').value.trim();
+  if (!from) return;
+  const targets = Object.entries(allWorks).filter(([,w]) => (w.tags||[]).includes(from));
+  await Promise.all(targets.map(([id, w]) => {
+    const newTags = (w.tags||[]).map(t => t === from ? to : t).filter(Boolean);
+    return update(ref(db, `works/${id}`), {tags: newTags});
+  }));
+  document.getElementById('tag-status').textContent = `✅ ${targets.length}件変更しました`;
+};
+
+// 管理ページ用: datalist生成
+function buildManageLists() {
+  const cats = [...new Set(Object.values(allWorks).map(w => w.category||'').filter(Boolean))].sort();
+  const tags = [...new Set(Object.values(allWorks).flatMap(w => w.tags||[]).filter(Boolean))].sort();
+  ['cat-list','cat-list2'].forEach(id => {
+    document.getElementById(id).innerHTML = cats.map(c => `<option value="${c}">`).join('');
+  });
+  ['tag-list','tag-list2'].forEach(id => {
+    document.getElementById(id).innerHTML = tags.map(t => `<option value="${t}">`).join('');
+  });
+}
+
+window.filterCatList = function(inputId, listId) {
+  const q = document.getElementById(inputId).value.toLowerCase();
+  const cats = [...new Set(Object.values(allWorks).map(w => w.category||'').filter(Boolean))].sort();
+  document.getElementById(listId).innerHTML = cats
+    .filter(c => c.toLowerCase().includes(q))
+    .map(c => `<option value="${c}">`).join('');
+};
+
+window.filterTagList = function(inputId, listId) {
+  const q = document.getElementById(inputId).value.toLowerCase();
+  const tags = [...new Set(Object.values(allWorks).flatMap(w => w.tags||[]).filter(Boolean))].sort();
+  document.getElementById(listId).innerHTML = tags
+    .filter(t => t.toLowerCase().includes(q))
+    .map(t => `<option value="${t}">`).join('');
+};
+
+const SERVER = 'http://localhost:8765';
+async function serverGet(path) {
+  try { return await (await fetch(SERVER+path)).json(); } catch { return null; }
+}
+
+async function loadRoots() {
+  const roots = await serverGet('/roots');
+  const el = document.getElementById('roots-list');
+  if (!el) return;
+  if (!roots) { el.innerHTML = '<div style="color:#c00;font-size:12px">⚠️ サーバー未起動</div>'; return; }
+  el.innerHTML = roots.length
+    ? roots.map(r => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span style="flex:1;font-size:13px">${r}</span>
+        <button class="btn btn-danger" style="padding:3px 8px;font-size:11px" onclick="removeRoot('${r.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">削除</button>
+      </div>`).join('')
+    : '<div style="color:#888;font-size:12px">未設定</div>';
+}
+
+window.removeRoot = async function(path) {
+  await fetch(SERVER+'/roots/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});
+  loadRoots();
+};
+
+window.showAddRoot = async function() {
+  const browser = document.getElementById('root-browser');
+  browser.style.display = 'block';
+  browser.dataset.currentPath = '';
+  const drives = await serverGet('/drives');
+  if (!drives) { browser.innerHTML = '<div style="color:#c00">サーバー未起動</div>'; return; }
+  renderFolderList(drives, []);
+};
+
+async function renderFolderList(folders, breadcrumbs) {
+  document.getElementById('breadcrumb').textContent = breadcrumbs.length ? breadcrumbs.join(' > ') : 'ドライブ選択';
+  document.getElementById('folder-list').innerHTML = [
+    breadcrumbs.length ? `<div class="result-item" onclick="drillUp(${JSON.stringify(breadcrumbs)})">⬆️ 上へ</div>` : '',
+    ...folders.map(f => `<div class="result-item" style="display:flex;justify-content:space-between;align-items:center">
+      <span onclick="drillDown('${f.path.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}',${JSON.stringify(breadcrumbs)})">📁 ${f.name}</span>
+      <button class="btn btn-primary" style="padding:3px 8px;font-size:11px" onclick="addRoot('${f.path.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">ここを追加</button>
+    </div>`)
+  ].join('');
+}
+
+window.drillDown = async function(path, breadcrumbs) {
+  const subs = await serverGet('/subfolders?path='+encodeURIComponent(path));
+  if (!subs) return;
+  document.getElementById('root-browser').dataset.currentPath = path;
+  renderFolderList(subs, [...breadcrumbs, path.split(/[\\/]/).pop()]);
+};
+
+window.drillUp = async function(breadcrumbs) {
+  const cur = document.getElementById('root-browser').dataset.currentPath || '';
+  const parent = cur.replace(/[\\/][^\\/]+$/, '');
+  if (!parent || parent === cur) {
+    const drives = await serverGet('/drives');
+    renderFolderList(drives || [], []);
+    document.getElementById('root-browser').dataset.currentPath = '';
+    return;
+  }
+  const subs = await serverGet('/subfolders?path='+encodeURIComponent(parent));
+  document.getElementById('root-browser').dataset.currentPath = parent;
+  renderFolderList(subs||[], breadcrumbs.slice(0,-1));
+};
+
+window.addRoot = async function(path) {
+  await fetch(SERVER+'/roots/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});
+  document.getElementById('root-browser').style.display = 'none';
+  loadRoots();
+};
+
+window.openFolderForWork = async function() {
+  if (!currentEditId) return;
+  const w = allWorks[currentEditId];
+  const q = w.titleNorm || normalize(w.title||'');
+  const results = await serverGet('/search?q='+encodeURIComponent(q));
+  if (!results) { alert('server.pyを起動してください'); return; }
+  if (!results.length) { alert('該当フォルダが見つかりませんでした'); return; }
+  if (results.length === 1) { await serverGet('/open?path='+encodeURIComponent(results[0].path)); return; }
+  const div = document.createElement('div');
+  div.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:center;justify-content:center';
+  div.innerHTML = `<div style="background:white;border-radius:8px;padding:16px;width:90%;max-width:500px;max-height:80vh;overflow-y:auto">
+    <div style="font-weight:bold;margin-bottom:10px">フォルダを選択</div>
+    ${results.map(r=>`<div class="result-item" data-path="${r.path}">
+      <div style="font-size:13px">${r.type==='zip'?'🗜️':'📁'} ${r.name}</div>
+      <div style="font-size:11px;color:#888">${r.path}</div>
+    </div>`).join('')}
+    <button class="btn btn-gray" style="margin-top:8px">キャンセル</button>
+  </div>`;
+  div.querySelectorAll('.result-item').forEach(el => {
+    el.onclick = async () => { await serverGet('/open?path='+encodeURIComponent(el.dataset.path)); div.remove(); };
+  });
+  div.querySelector('.btn-gray').onclick = () => div.remove();
+  document.body.appendChild(div);
+};
+
+// onValueのコールバックにloadRoots追加済みのため不要
+// 管理タブ表示時にloadRootsを呼ぶ
+const origShowPage = window.showPage;
+window.showPage = function(name) {
+  origShowPage(name);
+  if (name === 'manage') loadRoots();
+};
+
+window.exportJSON = function() {
+  const data = Object.values(allWorks);
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `works_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+};
+
+</script>
+</body>
+</html>
